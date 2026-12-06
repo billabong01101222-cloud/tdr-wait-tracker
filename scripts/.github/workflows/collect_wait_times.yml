@@ -14,6 +14,8 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Set up Python
         uses: actions/setup-python@v5
@@ -30,8 +32,24 @@ jobs:
           git add data/official_logs.json
           if git diff --staged --quiet; then
             echo "No changes to commit."
-          else
-            git commit -m "chore: update TDR wait times ($(date -u +'%Y-%m-%d %H:%M UTC'))"
-            git pull --rebase origin main
-            git push
+            exit 0
           fi
+          git commit -m "chore: update TDR wait times ($(date -u +'%Y-%m-%d %H:%M UTC'))"
+
+          for i in 1 2 3; do
+            if git push origin main; then
+              echo "Pushed successfully."
+              exit 0
+            fi
+            echo "Push rejected, pulling latest changes (attempt $i)..."
+            git pull --rebase origin main || {
+              git rebase --abort || true
+              git fetch origin main
+              git checkout --theirs data/official_logs.json || true
+              git add data/official_logs.json
+              git rebase --continue || git reset --soft HEAD~1
+              git commit -m "chore: update TDR wait times ($(date -u +'%Y-%m-%d %H:%M UTC'))" || true
+            }
+          done
+
+          git push origin main
