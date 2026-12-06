@@ -54,5 +54,6 @@ jobs:
             sleep 2
           done
 
-          echo "Failed to push after 5 attempts."
+          git branch -vv
+          git log -n 3 --oneline
           exit 1
