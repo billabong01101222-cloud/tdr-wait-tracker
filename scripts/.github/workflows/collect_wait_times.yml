@@ -39,24 +39,5 @@ jobs:
             exit 0
           fi
           git commit -m "chore: update TDR wait times ($(date -u +'%Y-%m-%d %H:%M UTC'))"
-
-          for attempt in 1 2 3 4; do
-            if git push origin main; then
-              echo "Successfully pushed to origin/main."
-              exit 0
-            fi
-            echo "Push rejected on attempt $attempt. Fetching and rebasing origin/main..."
-            git fetch origin main
-            if git rebase origin/main; then
-              continue
-            fi
-            echo "Rebase conflict detected on data/official_logs.json. Resolving..."
-            git rebase --abort || true
-            git merge -X theirs origin/main --no-edit || {
-              git checkout --theirs data/official_logs.json || true
-              git add data/official_logs.json
-              git commit -m "chore: merge latest official_logs.json" || true
-            }
-          done
-
+          git pull --rebase origin main
           git push origin main
