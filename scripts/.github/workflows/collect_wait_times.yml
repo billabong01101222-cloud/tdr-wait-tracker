@@ -31,13 +31,28 @@ jobs:
 
       - name: Commit and push updated JSON if changed
         run: |
+          set -e
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
           git add data/official_logs.json
           if git diff --staged --quiet; then
-            echo "No changes to commit."
+            echo "No changes to data/official_logs.json."
             exit 0
           fi
+
           git commit -m "chore: update TDR wait times ($(date -u +'%Y-%m-%d %H:%M UTC'))"
-          git pull --rebase origin main
-          git push origin main
+
+          for attempt in 1 2 3 4 5; do
+            git fetch origin main
+            git rebase origin/main
+            if git push origin main; then
+              echo "Pushed successfully on attempt $attempt."
+              exit 0
+            fi
+            echo "Push attempt $attempt failed, retrying..."
+            sleep 2
+          done
+
+          echo "Failed to push after 5 attempts."
+          exit 1
