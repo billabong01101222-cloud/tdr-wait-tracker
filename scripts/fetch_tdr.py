@@ -1,5 +1,6 @@
+import html as html_lib
 import json
-import os
+import re
 from datetime import datetime, timezone, timedelta
 from pathlib import Path
 import urllib.request
@@ -13,6 +14,75 @@ OFFICIAL_LOG_PATH = DATA_DIR / "official_logs.json"
 TDR_URLS = {
     "land": "https://www.tokyodisneyresort.jp/tdl/attraction.html",
     "sea": "https://www.tokyodisneyresort.jp/tds/attraction.html",
+}
+
+# TDL / TDS 全アトラクションの基準リスト（名称ゆれ・欠損検知用）
+ALL_ATTRACTIONS = {
+    "land": [
+        "カリブの海賊",
+        "ジャングルクルーズ：ワイルドライフ・エクスペディション",
+        "ウエスタンリバー鉄道",
+        "魅惑のチキルーム：スティッチ・プレゼンツ“アロハ・エ・コモ・マイ！”",
+        "カントリーベア・シアター",
+        "ミッキーのフィルハーマジック",
+        "ホーンテッドマンション",
+        "ビッグサンダー・マウンテン",
+        "ビーバーブラザーズのカヌー探険",
+        "トムソーヤ島いかだ",
+        "スプラッシュ・マウンテン",
+        "プーさんのハニーハント",
+        "白雪姫と七人のこびと",
+        "ピノキオの冒険旅行",
+        "ピーターパン空の旅",
+        "空飛ぶダンボ",
+        "キャッスルカルーセル",
+        "イッツ・ア・スモールワールド",
+        "アリスのティーパーティー",
+        "ミッキーの家とミート・ミッキー",
+        "トゥーンパーク",
+        "ロジャーラビットのカートゥーンスピン",
+        "チップとデールのツリーハウス",
+        "ガジェットのゴーコースター",
+        "スター・ツアーズ：ザ・アドベンチャーズ・コンティニュー",
+        "スティッチ・エンカウンター",
+        "バズ・ライトイヤーのアストロブラスター",
+        "モンスターズ・インク“ライド＆ゴーシーク！”",
+        "美女と野獣“魔法のものがたり”",
+        "ベイマックスのハッピーライド",
+    ],
+    "sea": [
+        "ディズニーシー・トランジットスチーマーライン",
+        "ヴェネツィアン・ゴンドラ",
+        "フォートレス・エクスプロレーション",
+        "“レオナルドチャレンジ”",
+        "トイ・ストーリー・マニア！",
+        "タワー・オブ・テラー",
+        "センター・オブ・ジ・アース",
+        "海底2万マイル",
+        "タートル・トーク",
+        "ニモ＆フレンズ・シーライダー",
+        "ディズニーシー・エレクトリックレールウェイ",
+        "アクアトピア",
+        "インディ・ジョーンズ・アドベンチャー：クリスタルスカルの魔宮",
+        "レイジングスピリッツ",
+        "シンドバッド・ストーリーブック・ヴォヤッジ",
+        "ジャスミンのフライングカーペット",
+        "キャラバンカルーセル",
+        "マジックランプシアター",
+        "フランダーのフライングフィッシュコースター",
+        "スカットルのスクーター",
+        "アリエルのプレイグラウンド",
+        "ジャンピン・ジェリーフィッシュ",
+        "ブローフィッシュ・バルーンレース",
+        "ワールプール",
+        "アナとエルサのフローズンジャーニー",
+        "ラプンツェルのランタンフェスティバル",
+        "ピーターパンのネバーランドアドベンチャー",
+        "フェアリー・ティンカーベルのビジーバギー",
+        "ミッキー＆フレンズ・グリーティングトレイル",
+        "“サルードス・アミーゴス！”グリーティングドック",
+        "ヴィレッジ・グリーティングプレイス",
+    ],
 }
 
 WEEKDAY_NAMES_JA = ["月", "火", "水", "木", "金", "土", "日"]
@@ -49,37 +119,73 @@ def fetch_html(url: str, timeout: int = 20) -> str | None:
         return None
 
 
-def parse_park_attractions(park: str, html: str | None) -> tuple[list[dict], str]:
-    """
-    公式HTMLからアトラクション待ち時間を抽出する枠組み。
-    公式ページの構造変更やJS描画等で抽出できない場合は、
-    テスト/初期検証用のサンプルデータを返す。
-    """
-    # TODO: 実際の公式HTML/API構造に合わせてパース処理を実装・調整する
-    # status の仕様:
-    #   "normal"      -> wait_minutes は int（混雑率計算の対象）
-    #   "maintenance" -> wait_minutes は None（混雑率計算から除外）
-    #   "suspended"   -> wait_minutes は None（混雑率計算から除外）
-    #   "closed"      -> wait_minutes は None（混雑率計算から除外）
-    sample_by_park = {
-        "land": [
-            {"attraction_name": "プーさんのハニーハント", "status": "normal", "wait_minutes": 45},
-            {"attraction_name": "美女と野獣“魔法のものがたり”", "status": "normal", "wait_minutes": 70},
-            {"attraction_name": "ホーンテッドマンション", "status": "maintenance", "wait_minutes": None},
-        ],
-        "sea": [
-            {"attraction_name": "ソアリン：ファンタスティック・フライト", "status": "normal", "wait_minutes": 80},
-            {"attraction_name": "タワー・オブ・テラー", "status": "normal", "wait_minutes": 50},
-            {"attraction_name": "海底2万マイル", "status": "closed", "wait_minutes": None},
-        ],
-    }
+def strip_tags_to_lines(raw_html: str) -> list[str]:
+    cleaned = re.sub(r"<(script|style)[^>]*>.*?</\1>", " ", raw_html, flags=re.S | re.I)
+    cleaned = re.sub(r"<[^>]+>", "\n", cleaned)
+    cleaned = html_lib.unescape(cleaned)
+    lines = [re.sub(r"\s+", " ", line).strip() for line in cleaned.splitlines()]
+    return [line for line in lines if line]
 
-    if html:
-        print(f"[INFO] Fetched HTML for {park} (length={len(html)}). Using placeholder parser for initial test.")
+
+def classify_status_and_wait(context_text: str) -> tuple[str, int | None]:
+    if re.search(r"(メンテナンス|休止|リハブ)", context_text):
+        return "maintenance", None
+    if re.search(r"(一時運休|運営中止|シス調|案内休止)", context_text):
+        return "suspended", None
+    if re.search(r"(案内終了|運営時間外|終了)", context_text):
+        return "closed", None
+
+    m = re.search(r"(\d{1,3})\s*分", context_text)
+    if m:
+        return "normal", int(m.group(1))
+
+    return "closed", None
+
+
+def parse_park_attractions(park: str, raw_html: str | None) -> tuple[list[dict], str]:
+    master_names = ALL_ATTRACTIONS.get(park, [])
+    if not raw_html:
+        fallback_items = [
+            {"attraction_name": name, "status": "closed", "wait_minutes": None}
+            for name in master_names
+        ]
+        return fallback_items, "fallback_no_html"
+
+    lines = strip_tags_to_lines(raw_html)
+    found_map: dict[str, tuple[str, int | None]] = {}
+
+    for idx, line in enumerate(lines):
+        for name in master_names:
+            if name in found_map:
+                continue
+            if name in line or line == name:
+                window = " ".join(lines[idx : min(idx + 5, len(lines))])
+                status, wait_min = classify_status_and_wait(window)
+                if wait_min is not None or status in ("maintenance", "suspended", "closed"):
+                    found_map[name] = (status, wait_min)
+
+    results: list[dict] = []
+    for name in master_names:
+        if name in found_map:
+            status, wait_min = found_map[name]
+        else:
+            status, wait_min = "closed", None
+        results.append({
+            "attraction_name": name,
+            "status": status,
+            "wait_minutes": wait_min,
+        })
+
+    matched_count = len(found_map)
+    if matched_count == 0:
+        parse_mode = "fallback_unmatched"
+    elif matched_count < len(master_names):
+        parse_mode = "partial_parsed"
     else:
-        print(f"[INFO] HTML unavailable for {park}. Using placeholder data for initial test.")
+        parse_mode = "parsed"
 
-    return sample_by_park[park], "placeholder_test"
+    print(f"[INFO] {park}: matched {matched_count}/{len(master_names)} attractions (mode={parse_mode})")
+    return results, parse_mode
 
 
 def load_existing_logs(path: Path) -> list[dict]:
@@ -109,10 +215,9 @@ def main() -> None:
     logs = load_existing_logs(OFFICIAL_LOG_PATH)
 
     for park, url in TDR_URLS.items():
-        html = fetch_html(url)
-        attractions, parse_mode = parse_park_attractions(park, html)
+        raw_html = fetch_html(url)
+        attractions, parse_mode = parse_park_attractions(park, raw_html)
 
-        # 稼働中（normal）のみで混雑率（%）の元になる平均待ち時間を算出（非稼働は除外）
         normal_waits = [
             item["wait_minutes"]
             for item in attractions
@@ -131,6 +236,7 @@ def main() -> None:
             "park": park,
             "source_type": "official",
             "parse_mode": parse_mode,
+            "total_attractions": len(attractions),
             "normal_count": len(normal_waits),
             "avg_wait_normal_minutes": avg_wait_normal,
             "attractions": attractions,
@@ -138,7 +244,7 @@ def main() -> None:
         logs.append(snapshot)
 
     save_logs(OFFICIAL_LOG_PATH, logs)
-    print(f"[DONE] Appended snapshots at {fetched_at}. Total records: {len(logs)}")
+    print(f"[DONE] Appended full snapshots at {fetched_at}. Total records: {len(logs)}")
 
 
 if __name__ == "__main__":
