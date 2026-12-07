@@ -676,5 +676,344 @@
         "wait_minutes": null
       }
     ]
+  },
+  {
+    "fetched_at": "2026-12-07T13:06:18+09:00",
+    "date": "2026-12-07",
+    "month": 12,
+    "hour": 13,
+    "day_of_week": "月",
+    "is_weekend": false,
+    "season": "winter",
+    "park": "land",
+    "source_type": "official",
+    "parse_mode": "fallback_no_html",
+    "total_attractions": 30,
+    "normal_count": 0,
+    "avg_wait_normal_minutes": null,
+    "attractions": [
+      {
+        "attraction_name": "カリブの海賊",
+        "status": "closed",
+        "wait_minutes": null
+      },
+      {
+        "attraction_name": "ジャングルクルーズ：ワイルドライフ・エクスペディション",
+        "status": "closed",
+        "wait_minutes": null
+      },
+      {
+        "attraction_name": "ウエスタンリバー鉄道",
+        "status": "closed",
+        "wait_minutes": null
+      },
+      {
+        "attraction_name": "魅惑のチキルーム：スティッチ・プレゼンツ“アロハ・エ・コモ・マイ！”",
+        "status": "closed",
+        "wait_minutes": null
+      },
+      {
+        "attraction_name": "カントリーベア・シアター",
+        "status": "closed",
+        "wait_minutes": null
+      },
+      {
+        "attraction_name": "ミッキーのフィルハーマジック",
+        "status": "closed",
+        "wait_minutes": null
+      },
+      {
+        "attraction_name": "ホーンテッドマンション",
+        "status": "closed",
+        "wait_minutes": null
+      },
+      {
+        "attraction_name": "ビッグサンダー・マウンテン",
+        "status": "closed",
+        "wait_minutes": null
+      },
+      {
+        "attraction_name": "ビーバーブラザーズのカヌー探険",
+        "status": "closed",
+        "wait_minutes": null
+      },
+      {
+        "attraction_name": "トムソーヤ島いかだ",
+        "status": "closed",
+        "wait_minutes": null
+      },
+      {
+        "attraction_name": "スプラッシュ・マウンテン",
+        "status": "closed",
+        "wait_minutes": null
+      },
+      {
+        "attraction_name": "プーさんのハニーハント",
+        "status": "closed",
+        "wait_minutes": null
+      },
+      {
+        "attraction_name": "白雪姫と七人のこびと",
+        "status": "closed",
+        "wait_minutes": null
+      },
+      {
+        "attraction_name": "ピノキオの冒険旅行",
+        "status": "closed",
+        "wait_minutes": null
+      },
+      {
+        "attraction_name": "ピーターパン空の旅",
+        "status": "closed",
+        "wait_minutes": null
+      },
+      {
+        "attraction_name": "空飛ぶダンボ",
+        "status": "closed",
+        "wait_minutes": null
+      },
+      {
+        "attraction_name": "キャッスルカルーセル",
+        "status": "closed",
+        "wait_minutes": null
+      },
+      {
+        "attraction_name": "イッツ・ア・スモールワールド",
+        "status": "closed",
+        "wait_minutes": null
+      },
+      {
+        "attraction_name": "アリスのティーパーティー",
+        "status": "closed",
+        "wait_minutes": null
+      },
+      {
+        "attraction_name": "ミッキーの家とミート・ミッキー",
+        "status": "closed",
+        "wait_minutes": null
+      },
+      {
+        "attraction_name": "トゥーンパーク",
+        "status": "closed",
+        "wait_minutes": null
+      },
+      {
+        "attraction_name": "ロジャーラビットのカートゥーンスピン",
+        "status": "closed",
+        "wait_minutes": null
+      },
+      {
+        "attraction_name": "チップとデールのツリーハウス",
+        "status": "closed",
+        "wait_minutes": null
+      },
+      {
+        "attraction_name": "ガジェットのゴーコースター",
+        "status": "closed",
+        "wait_minutes": null
+      },
+      {
+        "attraction_name": "スター・ツアーズ：ザ・アドベンチャーズ・コンティニュー",
+        "status": "closed",
+        "wait_minutes": null
+      },
+      {
+        "attraction_name": "スティッチ・エンカウンター",
+        "status": "closed",
+        "wait_minutes": null
+      },
+      {
+        "attraction_name": "バズ・ライトイヤーのアストロブラスター",
+        "status": "closed",
+        "wait_minutes": null
+      },
+      {
+        "attraction_name": "モンスターズ・インク“ライド＆ゴーシーク！”",
+        "status": "closed",
+        "wait_minutes": null
+      },
+      {
+        "attraction_name": "美女と野獣“魔法のものがたり”",
+        "status": "closed",
+        "wait_minutes": null
+      },
+      {
+        "attraction_name": "ベイマックスのハッピーライド",
+        "status": "closed",
+        "wait_minutes": null
+      }
+    ]
+  },
+  {
+    "fetched_at": "2026-12-07T13:06:18+09:00",
+    "date": "2026-12-07",
+    "month": 12,
+    "hour": 13,
+    "day_of_week": "月",
+    "is_weekend": false,
+    "season": "winter",
+    "park": "sea",
+    "source_type": "official",
+    "parse_mode": "fallback_no_html",
+    "total_attractions": 31,
+    "normal_count": 0,
+    "avg_wait_normal_minutes": null,
+    "attractions": [
+      {
+        "attraction_name": "ディズニーシー・トランジットスチーマーライン",
+        "status": "closed",
+        "wait_minutes": null
+      },
+      {
+        "attraction_name": "ヴェネツィアン・ゴンドラ",
+        "status": "closed",
+        "wait_minutes": null
+      },
+      {
+        "attraction_name": "フォートレス・エクスプロレーション",
+        "status": "closed",
+        "wait_minutes": null
+      },
+      {
+        "attraction_name": "“レオナルドチャレンジ”",
+        "status": "closed",
+        "wait_minutes": null
+      },
+      {
+        "attraction_name": "トイ・ストーリー・マニア！",
+        "status": "closed",
+        "wait_minutes": null
+      },
+      {
+        "attraction_name": "タワー・オブ・テラー",
+        "status": "closed",
+        "wait_minutes": null
+      },
+      {
+        "attraction_name": "センター・オブ・ジ・アース",
+        "status": "closed",
+        "wait_minutes": null
+      },
+      {
+        "attraction_name": "海底2万マイル",
+        "status": "closed",
+        "wait_minutes": null
+      },
+      {
+        "attraction_name": "タートル・トーク",
+        "status": "closed",
+        "wait_minutes": null
+      },
+      {
+        "attraction_name": "ニモ＆フレンズ・シーライダー",
+        "status": "closed",
+        "wait_minutes": null
+      },
+      {
+        "attraction_name": "ディズニーシー・エレクトリックレールウェイ",
+        "status": "closed",
+        "wait_minutes": null
+      },
+      {
+        "attraction_name": "アクアトピア",
+        "status": "closed",
+        "wait_minutes": null
+      },
+      {
+        "attraction_name": "インディ・ジョーンズ・アドベンチャー：クリスタルスカルの魔宮",
+        "status": "closed",
+        "wait_minutes": null
+      },
+      {
+        "attraction_name": "レイジングスピリッツ",
+        "status": "closed",
+        "wait_minutes": null
+      },
+      {
+        "attraction_name": "シンドバッド・ストーリーブック・ヴォヤッジ",
+        "status": "closed",
+        "wait_minutes": null
+      },
+      {
+        "attraction_name": "ジャスミンのフライングカーペット",
+        "status": "closed",
+        "wait_minutes": null
+      },
+      {
+        "attraction_name": "キャラバンカルーセル",
+        "status": "closed",
+        "wait_minutes": null
+      },
+      {
+        "attraction_name": "マジックランプシアター",
+        "status": "closed",
+        "wait_minutes": null
+      },
+      {
+        "attraction_name": "フランダーのフライングフィッシュコースター",
+        "status": "closed",
+        "wait_minutes": null
+      },
+      {
+        "attraction_name": "スカットルのスクーター",
+        "status": "closed",
+        "wait_minutes": null
+      },
+      {
+        "attraction_name": "アリエルのプレイグラウンド",
+        "status": "closed",
+        "wait_minutes": null
+      },
+      {
+        "attraction_name": "ジャンピン・ジェリーフィッシュ",
+        "status": "closed",
+        "wait_minutes": null
+      },
+      {
+        "attraction_name": "ブローフィッシュ・バルーンレース",
+        "status": "closed",
+        "wait_minutes": null
+      },
+      {
+        "attraction_name": "ワールプール",
+        "status": "closed",
+        "wait_minutes": null
+      },
+      {
+        "attraction_name": "アナとエルサのフローズンジャーニー",
+        "status": "closed",
+        "wait_minutes": null
+      },
+      {
+        "attraction_name": "ラプンツェルのランタンフェスティバル",
+        "status": "closed",
+        "wait_minutes": null
+      },
+      {
+        "attraction_name": "ピーターパンのネバーランドアドベンチャー",
+        "status": "closed",
+        "wait_minutes": null
+      },
+      {
+        "attraction_name": "フェアリー・ティンカーベルのビジーバギー",
+        "status": "closed",
+        "wait_minutes": null
+      },
+      {
+        "attraction_name": "ミッキー＆フレンズ・グリーティングトレイル",
+        "status": "closed",
+        "wait_minutes": null
+      },
+      {
+        "attraction_name": "“サルードス・アミーゴス！”グリーティングドック",
+        "status": "closed",
+        "wait_minutes": null
+      },
+      {
+        "attraction_name": "ヴィレッジ・グリーティングプレイス",
+        "status": "closed",
+        "wait_minutes": null
+      }
+    ]
   }
 ]
