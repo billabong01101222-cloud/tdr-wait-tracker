@@ -1,16 +1,12 @@
-name: Collect TDR Wait Times (Every 30m)
+name: Collect TDR Wait Times (Every 10m)
 
 on:
   schedule:
-    - cron: "*/30 * * * *"
+    - cron: "*/10 * * * *"
   workflow_dispatch:
 
 permissions:
   contents: write
-
-concurrency:
-  group: collect-tdr-wait-times
-  cancel-in-progress: false
 
 jobs:
   collect:
@@ -18,8 +14,6 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
 
       - name: Set up Python
         uses: actions/setup-python@v5
@@ -31,37 +25,12 @@ jobs:
 
       - name: Commit and push updated JSON if changed
         run: |
-          set -e
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-
-          if [ ! -f data/official_logs.json ]; then
-            echo "data/official_logs.json was not generated."
-            exit 1
+          git add data/
+          if git diff --staged --quiet; then
+            echo "No changes to commit"
+          else
+            git commit -m "Update TDR wait time logs"
+            git push
           fi
-
-          cp data/official_logs.json /tmp/official_logs.json
-
-          for attempt in 1 2 3 4 5; do
-            git fetch origin main
-            git checkout -B main origin/main
-            cp /tmp/official_logs.json data/official_logs.json
-            git add data/official_logs.json
-
-            if git diff --staged --quiet; then
-              echo "No changes to data/official_logs.json."
-              exit 0
-            fi
-
-            git commit -m "chore: update TDR wait times ($(date -u +'%Y-%m-%d %H:%M UTC'))"
-            if git push origin main; then
-              echo "Pushed successfully on attempt $attempt."
-              exit 0
-            fi
-
-            echo "Push attempt $attempt failed, retrying..."
-            sleep 2
-          done
-
-          echo "Failed to push after 5 attempts."
-          exit 1
