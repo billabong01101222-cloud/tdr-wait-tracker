@@ -9,7 +9,7 @@ import urllib.error
 JST = timezone(timedelta(hours=9))
 BASE_DIR = Path(__file__).resolve().parent.parent
 DATA_DIR = BASE_DIR / "data"
-OFFICIAL_LOG_PATH = DATA_DIR / "official_logs.json"
+WAIT_TIME_LOG_PATH = DATA_DIR / "wait_time_logs.json"
 
 QUEUE_TIMES_URLS = {
     "land": "https://queue-times.com/parks/274/queue_times.json",
@@ -89,7 +89,6 @@ ALL_ATTRACTIONS = {
     ],
 }
 
-# 外部ソース名 -> 日本語マスター名の対応表（複数乗り場があるものはリストで指定）
 NAME_TO_JP = {
     "land": {
         "Pirates of the Caribbean": "カリブの海賊",
@@ -315,7 +314,6 @@ def parse_themeparks(park: str, data: dict | None) -> dict[str, dict] | None:
                 "last_updated": normal_entries[0].get("last_updated"),
             }
         else:
-            # 非稼働ステータスの優先順位: suspended > maintenance > closed
             statuses = [e["status"] for e in entries]
             if "suspended" in statuses:
                 chosen = "suspended"
@@ -397,7 +395,6 @@ def combine_attraction_data(
             },
         }
 
-    # 稼働中の待ち時間が取れなかった場合の非稼働ステータス決定
     if "suspended" in non_normal_statuses:
         final_status = "suspended"
     elif "maintenance" in non_normal_statuses:
@@ -446,7 +443,7 @@ def main() -> None:
     weekday_ja = WEEKDAY_NAMES_JA[now_jst.weekday()]
     season = get_season(now_jst.month)
 
-    logs = load_existing_logs(OFFICIAL_LOG_PATH)
+    logs = load_existing_logs(WAIT_TIME_LOG_PATH)
 
     for park in ("land", "sea"):
         qt_raw = fetch_json(QUEUE_TIMES_URLS[park])
@@ -470,18 +467,18 @@ def main() -> None:
         ]
 
         if not any_source_available:
-            parse_mode = "fallback_no_data"
+            collection_mode = "fallback_no_data"
         elif (qt_map is not None) and (tp_map is not None):
-            parse_mode = "multi_source_parsed"
+            collection_mode = "multi_source_parsed"
         else:
-            parse_mode = "single_source_parsed"
+            collection_mode = "single_source_parsed"
 
         normal_waits = [
             item["wait_minutes"]
             for item in attractions
             if item.get("status") == "normal" and isinstance(item.get("wait_minutes"), (int, float))
         ]
-        avg_wait_normal = round(sum(normal_waits) / len(normal_waits), 1) if normal_waits else None
+        avg_wait_minutes = round(sum(normal_waits) / len(normal_waits), 1) if normal_waits else None
 
         spreads = [
             item["wait_spread"]
@@ -505,24 +502,24 @@ def main() -> None:
             "is_weekend": now_jst.weekday() >= 5,
             "season": season,
             "park": park,
-            "source_type": "external_multi",
+            "source_type": "external_multi_source",
             "active_sources": active_sources,
-            "parse_mode": parse_mode,
+            "collection_mode": collection_mode,
             "total_attractions": len(attractions),
             "normal_count": len(normal_waits),
-            "avg_wait_normal_minutes": avg_wait_normal,
+            "avg_wait_minutes": avg_wait_minutes,
             "avg_wait_spread": avg_wait_spread,
             "attractions": attractions,
         }
         logs.append(snapshot)
         print(
-            f"[INFO] {park}: mode={parse_mode}, active_sources={active_sources}, "
+            f"[INFO] {park}: mode={collection_mode}, active_sources={active_sources}, "
             f"normal={len(normal_waits)}/{len(attractions)}",
             flush=True,
         )
         time.sleep(1)
 
-    save_logs(OFFICIAL_LOG_PATH, logs)
+    save_logs(WAIT_TIME_LOG_PATH, logs)
     print(f"[DONE] Appended snapshots at {fetched_at}. Total records: {len(logs)}", flush=True)
 
 
