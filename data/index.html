@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TDR 待ち時間・混雑データ確認</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <style>
+    :root {
+      --bg: #f7f9fc;
+      --card: #ffffff;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --border: #e5e7eb;
+      --accent: #2563eb;
+      --accent-soft: #eff6ff;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 16px;
+      font-family: -apple-system, BlinkMacSystemFont, "Hiragino Kaku Gothic ProN", Meiryo, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+    }
+    .wrap {
+      max-width: 960px;
+      margin: 0 auto;
+    }
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+    .btn-group {
+      display: inline-flex;
+      gap: 6px;
+      background: var(--card);
+      padding: 4px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+    }
+    button {
+      border: none;
+      background: transparent;
+      padding: 8px 14px;
+      border-radius: 7px;
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--muted);
+      cursor: pointer;
+    }
+    button.active {
+      background: var(--accent);
+      color: #fff;
+    }
+    .meta {
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+    }
+    .card-label {
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+    .card-value {
+      font-size: 22px;
+      font-weight: 700;
+    }
+    .chart-box, .table-box {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      margin-bottom: 14px;
+    }
+    .table-box {
+      overflow-x: auto;
+      margin-bottom: 0;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+    th, td {
+      text-align: left;
+      padding: 8px 10px;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+    th {
+      color: var(--muted);
+      font-weight: 600;
+      background: #fafafa;
+    }
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+    }
+    .st-normal { background: #dcfce7; color: #166534; }
+    .st-closed { background: #f3f4f6; color: #4b5563; }
+    .st-other { background: #fef3c7; color: #92400e; }
+    .notice {
+      background: var(--accent-soft);
+      color: #1e40af;
+      border: 1px solid #bfdbfe;
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 13px;
+      margin-bottom: 12px;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="toolbar">
+      <div class="btn-group" role="tablist" aria-label="パーク切替">
+        <button id="btn-land" class="active" type="button">東京ディズニーランド</button>
+        <button id="btn-sea" type="button">東京ディズニーシー</button>
+      </div>
+      <div id="meta-info" class="meta">読み込み中...</div>
+    </div>
+
+    <div id="status-notice" class="notice" style="display:none;"></div>
+
+    <div class="cards">
+      <div class="card">
+        <div class="card-label">最新 平均待ち時間</div>
+        <div id="kpi-avg" class="card-value">-</div>
+      </div>
+      <div class="card">
+        <div class="card-label">稼働中アトラクション</div>
+        <div id="kpi-normal" class="card-value">-</div>
+      </div>
+      <div class="card">
+        <div class="card-label">平均ソース差（spread）</div>
+        <div id="kpi-spread" class="card-value">-</div>
+      </div>
+      <div class="card">
+        <div class="card-label">記録スナップショット数</div>
+        <div id="kpi-count" class="card-value">-</div>
+      </div>
+    </div>
+
+    <div class="chart-box">
+      <canvas id="waitChart" height="110"></canvas>
+    </div>
+
+    <div class="table-box">
+      <table>
+        <thead>
+          <tr>
+            <th>アトラクション</th>
+            <th>状態</th>
+            <th>待ち時間（分）</th>
+            <th>最小〜最大</th>
+            <th>取得元数</th>
+          </tr>
+        </thead>
+        <tbody id="attr-tbody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <script>
+    const DATA_URL = "./data/wait_time_logs.json";
+
+    let allLogs = [];
+    let currentPark = "land";
+    let chartInstance = null;
+
+    function getAvgWait(snap) {
+      if (typeof snap.avg_wait_minutes === "number") return snap.avg_wait_minutes;
+      if (typeof snap.avg_wait_normal_minutes === "number") return snap.avg_wait_normal_minutes;
+      return null;
+    }
+
+    function formatTimeLabel(isoStr) {
+      if (!isoStr) return "";
+      const d = new Date(isoStr);
+      if (Number.isNaN(d.getTime())) return isoStr;
+      return d.toLocaleTimeString("ja-JP", { hour: "2-digit", minute: "2-digit" });
+    }
+
+    function render() {
+      const filtered = allLogs.filter(item => item.park === currentPark);
+      const latest = filtered.length > 0 ? filtered[filtered.length - 1] : null;
+
+      document.getElementById("btn-land").classList.toggle("active", currentPark === "land");
+      document.getElementById("btn-sea").classList.toggle("active", currentPark === "sea");
+
+      const noticeEl = document.getElementById("status-notice");
+      if (!latest) {
+        noticeEl.style.display = "block";
+        noticeEl.textContent = "このパークのデータがまだありません。";
+        document.getElementById("meta-info").textContent = "データなし";
+        return;
+      }
+
+      const latestAvg = getAvgWait(latest);
+      const normalCount = latest.normal_count ?? 0;
+      const totalAttr = latest.total_attractions ?? (latest.attractions ? latest.attractions.length : 0);
+      const spreadVal = typeof latest.avg_wait_spread === "number" ? `${latest.avg_wait_spread}分` : "-";
+
+      document.getElementById("meta-info").textContent = `最終更新: ${latest.fetched_at}`;
+      document.getElementById("kpi-avg").textContent = latestAvg !== null ? `${latestAvg}分` : "算出なし";
+      document.getElementById("kpi-normal").textContent = totalAttr > 0 ? `${normalCount} / ${totalAttr}` : `${normalCount}`;
+      document.getElementById("kpi-spread").textContent = spreadVal;
+      document.getElementById("kpi-count").textContent = `${filtered.length}件`;
+
+      if (normalCount === 0 || latestAvg === null) {
+        noticeEl.style.display = "block";
+        noticeEl.textContent = "現在、稼働中（normal）の待ち時間データが0件または算出対象外です（閉園時間帯・開園前などの可能性があります）。";
+      } else {
+        noticeEl.style.display = "none";
+      }
+
+      const recent = filtered.slice(-30);
+      const labels = recent.map(s => formatTimeLabel(s.fetched_at));
+      const series = recent.map(s => getAvgWait(s));
+
+      const ctx = document.getElementById("waitChart").getContext("2d");
+      if (chartInstance) chartInstance.destroy();
+      chartInstance = new Chart(ctx, {
+        type: "line",
+        data: {
+          labels,
+          datasets: [{
+            label: "平均待ち時間（分）",
+            data: series,
+            borderColor: "#2563eb",
+            backgroundColor: "rgba(37, 99, 235, 0.12)",
+            tension: 0.25,
+            spanGaps: false
+          }]
+        },
+        options: {
+          responsive: true,
+          plugins: { legend: { display: true } },
+          scales: {
+            y: { beginAtZero: true, title: { display: true, text: "分" } }
+          }
+        }
+      });
+
+      const tbody = document.getElementById("attr-tbody");
+      tbody.innerHTML = "";
+      const attrs = Array.isArray(latest.attractions) ? latest.attractions : [];
+      for (const a of attrs) {
+        const tr = document.createElement("tr");
+        const st = a.status || "unknown";
+        const badgeClass = st === "normal" ? "st-normal" : (st === "closed" ? "st-closed" : "st-other");
+        const waitText = typeof a.wait_minutes === "number" ? `${a.wait_minutes}分` : "-";
+        const minMaxText = (typeof a.wait_min === "number" && typeof a.wait_max === "number")
+          ? `${a.wait_min}〜${a.wait_max}分`
+          : "-";
+        const srcCount = typeof a.source_count === "number"
+          ? a.source_count
+          : (Array.isArray(a.sources) ? a.sources.length : 0);
+
+        tr.innerHTML = `
+          <td>${a.attraction_name || ""}</td>
+          <td><span class="badge ${badgeClass}">${st}</span></td>
+          <td>${waitText}</td>
+          <td>${minMaxText}</td>
+          <td>${srcCount}</td>
+        `;
+        tbody.appendChild(tr);
+      }
+    }
+
+    async function init() {
+      document.getElementById("btn-land").addEventListener("click", () => {
+        currentPark = "land";
+        render();
+      });
+      document.getElementById("btn-sea").addEventListener("click", () => {
+        currentPark = "sea";
+        render();
+      });
+
+      try {
+        const res = await fetch(`${DATA_URL}?t=${Date.now()}`);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const json = await res.json();
+        allLogs = Array.isArray(json) ? json : [];
+        render();
+      } catch (err) {
+        document.getElementById("meta-info").textContent = "読み込みエラー";
+        const noticeEl = document.getElementById("status-notice");
+        noticeEl.style.display = "block";
+        noticeEl.textContent = `JSONの読み込みに失敗しました（${err.message}）。DATA_URL とリポジトリの公開設定を確認してください。`;
+      }
+    }
+
+    init();
+  </script>
+</body>
+</html>
