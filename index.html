@@ -78,6 +78,7 @@
     }
     .btn-group {
       display: inline-flex;
+      flex-wrap: wrap;
       gap: 4px;
       background: var(--card);
       padding: 4px;
@@ -212,11 +213,11 @@
     <div class="mode-switch" role="tablist" aria-label="利用目的切替">
       <button id="mode-plan" class="mode-btn active" type="button">
         <span class="mode-title">これから行く人向け（日程・時間帯選び）</span>
-        <span class="mode-sub">曜日・時間帯ごとの混雑傾向や平均待ち時間を比較</span>
+        <span class="mode-sub">曜日・時間帯ごとの混雑傾向や人気〜やや人気アトラクションの推移を比較</span>
       </button>
       <button id="mode-park" class="mode-btn" type="button">
         <span class="mode-title">園内で遊ぶ人向け（今すぐ動くための表示）</span>
-        <span class="mode-sub">いま稼働中の待ち時間順一覧・短め穴場・休止情報を確認</span>
+        <span class="mode-sub">いま稼働中の待ち時間順一覧・合間候補の直近変動・休止情報を確認</span>
       </button>
     </div>
 
@@ -279,8 +280,20 @@
       </div>
 
       <div class="panel">
-        <h2 class="panel-title">時間帯別 平均待ち時間推移</h2>
-        <canvas id="planHourChart" height="105"></canvas>
+        <h2 class="panel-title">時間帯別 平均待ち時間推移（パーク全体）</h2>
+        <canvas id="planHourChart" height="100"></canvas>
+      </div>
+
+      <div class="panel">
+        <h2 class="panel-title">注目アトラクション別 時間帯推移（選択条件）</h2>
+        <div class="controls-row">
+          <label>
+            <span class="meta">表示対象:</span>
+            <select id="plan-popular-select"></select>
+          </label>
+          <span class="meta">※人気＋やや人気施設を表示（凡例クリックで線ごとの表示/非表示を切替可能）</span>
+        </div>
+        <canvas id="planPopularChart" height="125"></canvas>
       </div>
 
       <div class="panel">
@@ -332,8 +345,20 @@
       </div>
 
       <div class="panel">
-        <h2 class="panel-title">直近の待ち時間推移</h2>
-        <canvas id="parkRecentChart" height="95"></canvas>
+        <h2 class="panel-title">直近の全体平均待ち時間推移</h2>
+        <canvas id="parkRecentChart" height="90"></canvas>
+      </div>
+
+      <div class="panel">
+        <h2 class="panel-title">注目アトラクションの直近待ち時間変動</h2>
+        <div class="controls-row">
+          <label>
+            <span class="meta">表示対象:</span>
+            <select id="park-popular-select"></select>
+          </label>
+          <span class="meta">※人気＋合間候補のやや人気施設を表示</span>
+        </div>
+        <canvas id="parkPopularChart" height="125"></canvas>
       </div>
 
       <div class="panel">
@@ -374,13 +399,61 @@
   <script>
     const DATA_URL = "./data/wait_time_logs.json";
 
+    // 人気アトラクション＋合間候補の「やや人気」アトラクション（パーク別）
+    const POPULAR_ATTRACTIONS = {
+      land: [
+        // 人気上位
+        "美女と野獣“魔法のものがたり”",
+        "ベイマックスのハッピーライド",
+        "プーさんのハニーハント",
+        "モンスターズ・インク“ライド＆ゴーシーク！”",
+        "ビッグサンダー・マウンテン",
+        "ホーンテッドマンション",
+        "ミッキーの家とミート・ミッキー",
+        // やや人気（+6施設）
+        "ジャングルクルーズ：ワイルドライフ・エクスペディション",
+        "ウエスタンリバー鉄道",
+        "カリブの海賊",
+        "バズ・ライトイヤーのアストロブラスター",
+        "イッツ・ア・スモールワールド",
+        "ピーターパン空の旅"
+      ],
+      sea: [
+        // 人気上位
+        "アナとエルサのフローズンジャーニー",
+        "ラプンツェルのランタンフェスティバル",
+        "ピーターパンのネバーランドアドベンチャー",
+        "ソアリン：ファンタスティック・フライト",
+        "トイ・ストーリー・マニア！",
+        "タワー・オブ・テラー",
+        "センター・オブ・ジ・アース",
+        "インディ・ジョーンズ・アドベンチャー：クリスタルスカルの魔宮",
+        // やや人気（+6施設）
+        "ニモ＆フレンズ・シーライダー",
+        "タートル・トーク",
+        "レイジングスピリッツ",
+        "アクアトピア",
+        "ディズニーシー・トランジットスチーマーライン",
+        "シンドバッド・ストーリーブック・ヴォヤッジ"
+      ]
+    };
+
+    const LINE_COLORS = [
+      "#2563eb", "#dc2626", "#16a34a", "#d97706",
+      "#9333ea", "#0891b2", "#db2777", "#4f46e5",
+      "#65a30d", "#ea580c", "#0d9488", "#7c3aed",
+      "#be123c", "#475569"
+    ];
+
     let allLogs = [];
     let currentPark = "land";
     let currentMode = "plan";
     let parkFilter = "normal";
     let hourChart = null;
+    let popularHourChart = null;
     let dayChart = null;
     let recentChart = null;
+    let popularRecentChart = null;
 
     function getAvgWait(snap) {
       if (typeof snap.avg_wait_minutes === "number") return snap.avg_wait_minutes;
@@ -426,6 +499,79 @@
       if (avg < 20) return "比較的落ち着いている目安（〜20分未満）";
       if (avg < 35) return "標準的な混雑目安（20〜35分未満）";
       return "やや混み合っている目安（35分以上）";
+    }
+
+    function getActivePopularNames(park, parkLogs) {
+      const configured = POPULAR_ATTRACTIONS[park] || [];
+      const seenNames = new Set();
+      for (const snap of parkLogs) {
+        if (!Array.isArray(snap.attractions)) continue;
+        for (const a of snap.attractions) {
+          if (a.attraction_name) seenNames.add(a.attraction_name);
+        }
+      }
+      const matched = configured.filter(name => seenNames.has(name));
+      return matched.length > 0 ? matched : configured;
+    }
+
+    function syncPopularSelect(selectId, names) {
+      const sel = document.getElementById(selectId);
+      const prev = sel.value;
+      sel.innerHTML = `<option value="__all__">注目アトラクションすべて</option>`;
+      for (const name of names) {
+        const opt = document.createElement("option");
+        opt.value = name;
+        opt.textContent = name;
+        sel.appendChild(opt);
+      }
+      if ([...sel.options].some(o => o.value === prev)) {
+        sel.value = prev;
+      } else {
+        sel.value = "__all__";
+      }
+      return sel.value;
+    }
+
+    function buildPopularDatasets(snapshots, targetNames, selectedValue, mode) {
+      const namesToShow = selectedValue === "__all__" ? targetNames : [selectedValue];
+      return namesToShow.map((name) => {
+        const colorIdx = Math.max(0, targetNames.indexOf(name));
+        const color = LINE_COLORS[colorIdx % LINE_COLORS.length];
+
+        let data;
+        if (mode === "byHourSnapshotList") {
+          data = snapshots.map(hourSnaps => {
+            const vals = [];
+            for (const snap of hourSnaps) {
+              if (!Array.isArray(snap.attractions)) continue;
+              const found = snap.attractions.find(a => a.attraction_name === name);
+              if (found && found.status === "normal" && typeof found.wait_minutes === "number") {
+                vals.push(found.wait_minutes);
+              }
+            }
+            if (!vals.length) return null;
+            return Number((vals.reduce((a, b) => a + b, 0) / vals.length).toFixed(1));
+          });
+        } else {
+          data = snapshots.map(snap => {
+            if (!Array.isArray(snap.attractions)) return null;
+            const found = snap.attractions.find(a => a.attraction_name === name);
+            if (found && found.status === "normal" && typeof found.wait_minutes === "number") {
+              return found.wait_minutes;
+            }
+            return null;
+          });
+        }
+
+        return {
+          label: name,
+          data,
+          borderColor: color,
+          backgroundColor: color,
+          tension: 0.25,
+          spanGaps: mode === "byHourSnapshotList"
+        };
+      });
     }
 
     function populateMonthOptions(parkLogs) {
@@ -474,10 +620,11 @@
       document.getElementById("plan-kpi-normal").textContent = `${avgNormal}施設`;
       document.getElementById("plan-kpi-count").textContent = `${filtered.length}件`;
 
-      // 時間帯別グラフ（8時〜21時）
       const hours = Array.from({ length: 14 }, (_, i) => i + 8);
-      const hourAvgs = hours.map(h => {
-        const list = parkLogs.filter(s => getHour(s) === h && typeof getAvgWait(s) === "number" && (s.normal_count ?? 0) > 0);
+      const hourBuckets = hours.map(h =>
+        filtered.filter(s => getHour(s) === h && typeof getAvgWait(s) === "number" && (s.normal_count ?? 0) > 0)
+      );
+      const hourAvgs = hourBuckets.map(list => {
         if (!list.length) return null;
         return Number((list.reduce((a, b) => a + getAvgWait(b), 0) / list.length).toFixed(1));
       });
@@ -502,7 +649,24 @@
         }
       });
 
-      // 曜日別グラフ
+      const popNames = getActivePopularNames(currentPark, parkLogs);
+      const selectedPopPlan = syncPopularSelect("plan-popular-select", popNames);
+      const popDatasetsPlan = buildPopularDatasets(hourBuckets, popNames, selectedPopPlan, "byHourSnapshotList");
+
+      if (popularHourChart) popularHourChart.destroy();
+      popularHourChart = new Chart(document.getElementById("planPopularChart").getContext("2d"), {
+        type: "line",
+        data: {
+          labels: hours.map(h => `${h}時台`),
+          datasets: popDatasetsPlan
+        },
+        options: {
+          responsive: true,
+          plugins: { legend: { position: "bottom" } },
+          scales: { y: { beginAtZero: true, title: { display: true, text: "分" } } }
+        }
+      });
+
       const days = ["月", "火", "水", "木", "金", "土", "日"];
       const dayAvgs = days.map(d => {
         const list = parkLogs.filter(s => getWeekday(s) === d && typeof getAvgWait(s) === "number" && (s.normal_count ?? 0) > 0);
@@ -528,7 +692,6 @@
         }
       });
 
-      // アトラクション別平均集計
       const statsMap = new Map();
       for (const snap of filtered) {
         if (!Array.isArray(snap.attractions)) continue;
@@ -583,7 +746,6 @@
       document.getElementById("park-kpi-short").textContent = `${shortAttrs.length}施設`;
       document.getElementById("park-kpi-off").textContent = `${offCount}施設`;
 
-      // 直近推移（最新16件）
       const recent = parkLogs.slice(-16);
       const prevActive = [...recent].reverse().find(s => typeof getAvgWait(s) === "number" && s !== latest);
       let trendText = "直近の稼働推移を表示中";
@@ -617,7 +779,24 @@
         }
       });
 
-      // 絞り込みと並び替え
+      const popNames = getActivePopularNames(currentPark, parkLogs);
+      const selectedPopPark = syncPopularSelect("park-popular-select", popNames);
+      const popDatasetsPark = buildPopularDatasets(recent, popNames, selectedPopPark, "recentSnapshots");
+
+      if (popularRecentChart) popularRecentChart.destroy();
+      popularRecentChart = new Chart(document.getElementById("parkPopularChart").getContext("2d"), {
+        type: "line",
+        data: {
+          labels: recent.map(s => formatTimeLabel(s.fetched_at)),
+          datasets: popDatasetsPark
+        },
+        options: {
+          responsive: true,
+          plugins: { legend: { position: "bottom" } },
+          scales: { y: { beginAtZero: true, title: { display: true, text: "分" } } }
+        }
+      });
+
       let list = attrs.slice();
       if (parkFilter === "normal") {
         list = list.filter(a => a.status === "normal");
@@ -716,12 +895,14 @@
       document.getElementById("plan-day-filter").addEventListener("change", renderAll);
       document.getElementById("plan-month-filter").addEventListener("change", renderAll);
       document.getElementById("plan-band-filter").addEventListener("change", renderAll);
+      document.getElementById("plan-popular-select").addEventListener("change", renderAll);
 
       document.getElementById("filter-normal").addEventListener("click", () => setParkFilter("normal"));
       document.getElementById("filter-short").addEventListener("click", () => setParkFilter("short"));
       document.getElementById("filter-off").addEventListener("click", () => setParkFilter("off"));
       document.getElementById("filter-all").addEventListener("click", () => setParkFilter("all"));
       document.getElementById("park-sort-select").addEventListener("change", renderAll);
+      document.getElementById("park-popular-select").addEventListener("change", renderAll);
 
       try {
         const res = await fetch(`${DATA_URL}?t=${Date.now()}`);
