@@ -726,8 +726,8 @@
   <script>
     const DATA_URL = "./data/wait_time_logs.json";
 
-    // 昨日・今日の昼間平均が約50〜55%前後になる係数
-    const CONGESTION_COEFFICIENT = 0.048;
+    // 12/10の日中平均が約55%前後に届くように調整した係数
+    const CONGESTION_COEFFICIENT = 0.075;
     const START_FILTER_TS = new Date("2026-12-09T09:00:00+09:00").getTime();
 
     const DEFAULT_OPENING_HOURS = {
