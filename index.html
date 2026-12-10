@@ -6,221 +6,257 @@
   <title>ディズニーリゾートを120％楽しもう！</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800&family=Zen+Maru+Gothic:wght@500;700;900&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800;900&family=Zen+Maru+Gothic:wght@500;700;900&display=swap" rel="stylesheet" />
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <style>
     :root {
-      --bg-grad: radial-gradient(circle at top left, #e0f7ff 0%, #fff9f2 48%, #ffeef5 100%);
+      --sky-bg: #dff2fe;
+      --sky-grad: linear-gradient(180deg, #bae6fd 0%, #e0f2fe 38%, #f0f9ff 100%);
       --card: #ffffff;
-      --text: #1e293b;
-      --muted: #64748b;
-      --border: #e2e8f0;
-      --pop-blue: #0ea5e9;
+      --text: #0f172a;
+      --muted: #475569;
+      --border: #bae6fd;
+      --pop-blue: #0284c7;
+      --pop-sky: #0ea5e9;
       --pop-pink: #ec4899;
-      --pop-mint: #10b981;
-      --pop-purple: #8b5cf6;
-      --soft-blue: #e0f2fe;
-      --soft-mint: #d1fae5;
+      --pop-mint: #0d9488;
+      --pop-purple: #7c3aed;
+      --soft-sky: #e0f2fe;
+      --soft-mint: #ccfbf1;
       --soft-amber: #fef3c7;
-      --shadow: 0 8px 24px rgba(15, 23, 42, 0.06);
+      --shadow: 0 6px 18px rgba(2, 132, 199, 0.1);
       --font-pop: "Zen Maru Gothic", "M PLUS Rounded 1c", "Hiragino Maru Gothic ProN", sans-serif;
     }
+
     * { box-sizing: border-box; }
+
     body {
       margin: 0;
-      padding: 16px 14px 28px;
+      padding: 96px 10px 28px;
       font-family: var(--font-pop);
-      background: var(--bg-grad);
+      background: var(--sky-grad);
+      background-attachment: fixed;
       color: var(--text);
       min-height: 100vh;
-      letter-spacing: 0.01em;
     }
-    button, select, input {
+
+    button, select {
       font-family: var(--font-pop);
     }
-    .wrap {
-      max-width: 980px;
-      margin: 0 auto;
-    }
 
-    /* ポップなヘッダー */
-    .hero-header {
-      background: linear-gradient(120deg, #ff7eb3 0%, #ff758c 38%, #38bdf8 100%);
+    /* 固定ヘッダー（タイトル枠内に本日の開園時間を配置） */
+    .fixed-header {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 100;
+      background: linear-gradient(120deg, #0284c7 0%, #0ea5e9 55%, #38bdf8 100%);
       color: #ffffff;
-      border-radius: 24px;
-      padding: 20px 22px;
-      box-shadow: 0 10px 25px rgba(236, 72, 153, 0.2);
-      margin-bottom: 14px;
-      position: relative;
-      overflow: hidden;
+      box-shadow: 0 4px 16px rgba(2, 132, 199, 0.28);
+      border-bottom: 2px solid rgba(255, 255, 255, 0.35);
     }
-    .hero-header::after {
-      content: "✨";
-      position: absolute;
-      right: 18px;
-      top: 12px;
-      font-size: 32px;
-      opacity: 0.9;
-    }
-    .hero-title {
-      margin: 0;
-      font-size: clamp(21px, 4.2vw, 30px);
-      font-weight: 900;
-      text-shadow: 0 2px 6px rgba(0, 0, 0, 0.12);
-    }
-    .hero-sub {
-      margin: 6px 0 0;
-      font-size: 13px;
-      font-weight: 700;
-      opacity: 0.96;
-    }
-
-    /* パーク切替・開園時間・最新ログ情報 */
-    .top-bar {
+    .fixed-header-inner {
+      max-width: 520px;
+      margin: 0 auto;
+      padding: 9px 12px;
       display: flex;
-      flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
-      gap: 10px;
-      margin-bottom: 12px;
+      gap: 8px;
+      transition: max-width 0.2s ease;
+    }
+    body.device-pc .fixed-header-inner {
+      max-width: 920px;
+    }
+    .header-left {
+      min-width: 0;
+    }
+    .header-title {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 900;
+      line-height: 1.25;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .header-hours-inline {
+      margin-top: 3px;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 11px;
+      font-weight: 800;
+      background: rgba(255, 255, 255, 0.2);
+      padding: 2px 8px;
+      border-radius: 999px;
+    }
+    .device-switch {
+      display: inline-flex;
+      background: rgba(15, 23, 42, 0.22);
+      padding: 2px;
+      border-radius: 999px;
+      flex-shrink: 0;
+    }
+    .device-btn {
+      border: none;
+      background: transparent;
+      color: rgba(255, 255, 255, 0.85);
+      font-size: 10px;
+      font-weight: 800;
+      padding: 4px 7px;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+    .device-btn.active {
+      background: #ffffff;
+      color: #0369a1;
+    }
+
+    /* 縦長スマホ前提コンテナ */
+    .wrap {
+      max-width: 520px;
+      margin: 0 auto;
+      transition: max-width 0.2s ease;
+    }
+    body.device-pc .wrap {
+      max-width: 920px;
+    }
+
+    /* パーク切替＆ログ情報 */
+    .top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+      flex-wrap: wrap;
     }
     .park-group {
       display: inline-flex;
-      gap: 6px;
+      gap: 4px;
       background: var(--card);
-      padding: 5px;
+      padding: 4px;
       border-radius: 999px;
-      border: 2px solid var(--border);
+      border: 1.5px solid var(--border);
       box-shadow: var(--shadow);
     }
     .park-btn {
       border: none;
       background: transparent;
-      padding: 8px 16px;
+      padding: 6px 13px;
       border-radius: 999px;
-      font-size: 13px;
-      font-weight: 800;
+      font-size: 12px;
+      font-weight: 900;
       color: var(--muted);
       cursor: pointer;
-      transition: all 0.15s ease;
     }
     .park-btn.active {
-      background: linear-gradient(135deg, #38bdf8, #2563eb);
+      background: linear-gradient(135deg, #0284c7, #0ea5e9);
       color: #ffffff;
-      box-shadow: 0 4px 12px rgba(37, 99, 235, 0.25);
-    }
-    .status-side {
-      display: flex;
-      flex-direction: column;
-      align-items: flex-end;
-      gap: 2px;
-    }
-    .hours-badge {
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-      background: #ffffff;
-      border: 1.5px solid #bae6fd;
-      color: #0369a1;
-      font-size: 12px;
-      font-weight: 800;
-      padding: 4px 11px;
-      border-radius: 999px;
-      box-shadow: 0 3px 10px rgba(14, 165, 233, 0.1);
     }
     .log-meta-small {
-      font-size: 11px;
-      color: var(--muted);
+      font-size: 10px;
       font-weight: 700;
+      color: #0369a1;
     }
 
-    /* 2大モード切替 */
+    /* 2大モード切替（常に横並び） */
     .mode-switch {
       display: grid;
       grid-template-columns: repeat(2, 1fr);
-      gap: 10px;
-      margin-bottom: 14px;
+      gap: 8px;
+      margin-bottom: 10px;
     }
     .mode-btn {
       background: var(--card);
       border: 2px solid var(--border);
-      border-radius: 20px;
-      padding: 13px 16px;
-      text-align: left;
+      border-radius: 16px;
+      padding: 10px 10px;
+      text-align: center;
       cursor: pointer;
       box-shadow: var(--shadow);
-      transition: transform 0.12s ease, border-color 0.15s ease, background 0.15s ease;
+      transition: transform 0.12s ease, all 0.15s ease;
     }
-    .mode-btn:hover {
-      transform: translateY(-2px);
+    .mode-btn:active {
+      transform: scale(0.98);
     }
     .mode-btn .m-title {
       display: block;
-      font-size: 15px;
+      font-size: 12.5px;
       font-weight: 900;
+      line-height: 1.3;
       color: var(--text);
     }
-    .mode-btn .m-desc {
+    .mode-btn .m-sub {
       display: block;
-      font-size: 12px;
+      font-size: 10px;
       color: var(--muted);
       margin-top: 2px;
-      font-weight: 500;
+      font-weight: 700;
     }
     .mode-btn.active.plan-style {
-      background: linear-gradient(135deg, #ff7eb3, #ff758c);
+      background: linear-gradient(135deg, #f472b6, #ec4899);
       border-color: transparent;
     }
     .mode-btn.active.park-style {
-      background: linear-gradient(135deg, #10b981, #0ea5e9);
+      background: linear-gradient(135deg, #14b8a6, #0284c7);
       border-color: transparent;
     }
     .mode-btn.active .m-title,
-    .mode-btn.active .m-desc {
+    .mode-btn.active .m-sub {
       color: #ffffff;
     }
 
-    /* パネル */
+    /* パネル・カード */
     .panel {
       background: var(--card);
-      border: 2px solid #f1f5f9;
-      border-radius: 22px;
-      padding: 16px;
+      border: 1.5px solid var(--border);
+      border-radius: 18px;
+      padding: 12px;
       box-shadow: var(--shadow);
-      margin-bottom: 14px;
+      margin-bottom: 10px;
     }
     .panel-head {
       display: flex;
-      flex-wrap: wrap;
+      flex-direction: column;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+    .panel-head-row {
+      display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 8px;
-      margin-bottom: 12px;
+      flex-wrap: wrap;
     }
     .panel-title {
       margin: 0;
-      font-size: 15px;
+      font-size: 14px;
       font-weight: 900;
       color: var(--text);
     }
-    .pill-row {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
+
+    /* 期間ボタン（1日, 3日, 1週間, 2週間, 1か月, 3か月） */
+    .period-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 5px;
+    }
+    body.device-pc .period-row {
+      grid-template-columns: repeat(6, 1fr);
     }
     .pill-btn {
-      border: 1.5px solid var(--border);
+      border: 1.5px solid #cbd5e1;
       background: #f8fafc;
       color: var(--text);
-      padding: 6px 12px;
+      padding: 6px 6px;
       border-radius: 999px;
-      font-size: 12px;
+      font-size: 11px;
       font-weight: 800;
       cursor: pointer;
-      transition: all 0.12s ease;
-    }
-    .pill-btn:hover {
-      border-color: var(--pop-blue);
+      text-align: center;
     }
     .pill-btn.active {
       background: var(--pop-pink);
@@ -237,136 +273,110 @@
     .attr-btn-grid {
       display: flex;
       flex-wrap: wrap;
-      gap: 7px;
-      margin-top: 10px;
+      gap: 5px;
+      margin-top: 8px;
     }
     .attr-toggle-btn {
-      border: 1.5px solid #cbd5e1;
-      background: #ffffff;
-      color: var(--text);
-      padding: 7px 12px;
-      border-radius: 14px;
-      font-size: 12px;
+      border: 1.5px solid #bae6fd;
+      background: #f0f9ff;
+      color: #0f172a;
+      padding: 5px 9px;
+      border-radius: 11px;
+      font-size: 11px;
       font-weight: 800;
       cursor: pointer;
-      transition: all 0.12s ease;
-    }
-    .attr-toggle-btn:hover {
-      border-color: var(--pop-purple);
-      background: #faf5ff;
     }
     .attr-toggle-btn.selected {
-      background: linear-gradient(135deg, #8b5cf6, #ec4899);
+      background: linear-gradient(135deg, #7c3aed, #ec4899);
       border-color: transparent;
       color: #ffffff;
-      box-shadow: 0 4px 10px rgba(139, 92, 246, 0.25);
     }
 
-    /* 園内モード用 2カード */
+    /* 園内モード 2カード */
     .park-kpi-grid {
       display: grid;
       grid-template-columns: repeat(2, 1fr);
-      gap: 12px;
-      margin-bottom: 14px;
+      gap: 8px;
+      margin-bottom: 10px;
     }
     .kpi-box {
       background: var(--card);
-      border: 2px solid #f1f5f9;
-      border-radius: 22px;
-      padding: 16px;
+      border: 1.5px solid var(--border);
+      border-radius: 18px;
+      padding: 11px 12px;
       box-shadow: var(--shadow);
       text-align: left;
     }
     .kpi-box.clickable {
       cursor: pointer;
-      border-color: #6ee7b7;
-      background: linear-gradient(180deg, #ffffff 0%, #ecfdf5 100%);
-      transition: transform 0.12s ease, box-shadow 0.12s ease;
-    }
-    .kpi-box.clickable:hover {
-      transform: translateY(-2px);
-      box-shadow: 0 10px 24px rgba(16, 185, 129, 0.18);
+      border-color: #5eead4;
+      background: linear-gradient(180deg, #ffffff 0%, #f0fdfa 100%);
     }
     .kpi-label {
-      font-size: 12px;
+      font-size: 11px;
       font-weight: 800;
       color: var(--muted);
     }
     .kpi-val {
-      font-size: 26px;
+      font-size: 21px;
       font-weight: 900;
-      margin-top: 4px;
-      color: var(--text);
+      margin-top: 2px;
     }
     .kpi-hint {
-      font-size: 11px;
+      font-size: 10px;
       font-weight: 800;
-      color: #059669;
-      margin-top: 4px;
+      color: #0f766e;
+      margin-top: 2px;
     }
 
-    /* 注目アトラクション現在待ち時間一覧 */
-    .featured-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-      gap: 10px;
-    }
-    .featured-item {
-      background: #f8fafc;
-      border: 1.5px solid #e2e8f0;
-      border-radius: 16px;
-      padding: 11px 13px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-    }
-    .featured-name {
-      font-size: 12px;
-      font-weight: 800;
-      line-height: 1.35;
-    }
-    .wait-pill {
-      flex-shrink: 0;
-      background: var(--soft-blue);
-      color: #0369a1;
-      font-weight: 900;
-      font-size: 13px;
-      padding: 4px 10px;
-      border-radius: 999px;
-    }
-    .wait-pill.short {
-      background: var(--soft-mint);
-      color: #047857;
-    }
-    .wait-pill.off {
-      background: #f1f5f9;
-      color: #64748b;
-      font-size: 11px;
-    }
-
-    /* 20分以下一覧パネル */
-    .short-list-table {
+    /* コンパクト一括表 */
+    .compact-table {
       width: 100%;
       border-collapse: collapse;
-      font-size: 13px;
+      font-size: 11.5px;
     }
-    .short-list-table th, .short-list-table td {
-      padding: 9px 10px;
+    .compact-table th, .compact-table td {
+      padding: 5px 7px;
+      border-bottom: 1px solid #e2e8f0;
       text-align: left;
-      border-bottom: 1px solid var(--border);
+      line-height: 1.25;
     }
-    .short-list-table th {
+    .compact-table th {
       color: var(--muted);
-      font-size: 12px;
+      font-size: 10.5px;
+      background: #f0f9ff;
+      font-weight: 800;
     }
+    .compact-table tr:last-child td {
+      border-bottom: none;
+    }
+    .wait-tag {
+      display: inline-block;
+      background: var(--soft-sky);
+      color: #0369a1;
+      font-weight: 900;
+      font-size: 11px;
+      padding: 2px 7px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+    .wait-tag.short {
+      background: var(--soft-mint);
+      color: #0f766e;
+    }
+    .wait-tag.off {
+      background: #f1f5f9;
+      color: #64748b;
+      font-size: 10px;
+    }
+
     .back-btn {
       border: none;
       background: #0f172a;
       color: #ffffff;
-      padding: 7px 14px;
+      padding: 5px 12px;
       border-radius: 999px;
-      font-size: 12px;
+      font-size: 11px;
       font-weight: 800;
       cursor: pointer;
     }
@@ -376,56 +386,54 @@
       color: #92400e;
       border: 1.5px solid #fde68a;
       border-radius: 14px;
-      padding: 10px 14px;
-      font-size: 12px;
+      padding: 8px 12px;
+      font-size: 11px;
       font-weight: 800;
-      margin-bottom: 12px;
+      margin-bottom: 10px;
     }
 
-    /* ページ最下部の控えめな注意書き */
     .footer-note {
-      margin-top: 26px;
-      padding-top: 10px;
+      margin-top: 22px;
       font-size: 10px;
       line-height: 1.5;
-      color: #94a3b8;
+      color: #64748b;
       text-align: center;
     }
 
     .hidden { display: none; }
-
-    @media (max-width: 640px) {
-      .mode-switch { grid-template-columns: 1fr; }
-      .status-side { align-items: flex-start; }
-    }
   </style>
 </head>
 <body>
-  <div class="wrap">
-    <header class="hero-header">
-      <h1 class="hero-title">ディズニーリゾートを120％楽しもう！</h1>
-      <p class="hero-sub">おでかけ前の混雑チェックも、パーク内のサクッと移動も応援！</p>
-    </header>
+  <header class="fixed-header">
+    <div class="fixed-header-inner">
+      <div class="header-left">
+        <h1 class="header-title">ディズニーリゾートを120％楽しもう！</h1>
+        <div id="today-hours" class="header-hours-inline">🕘 本日の開園時間：9:00〜21:00</div>
+      </div>
+      <div class="device-switch" role="group" aria-label="表示サイズ切替">
+        <button id="btn-dev-mobile" class="device-btn active" type="button">📱 スマホ</button>
+        <button id="btn-dev-pc" class="device-btn" type="button">💻 PC</button>
+      </div>
+    </div>
+  </header>
 
+  <div class="wrap">
     <div class="top-bar">
       <div class="park-group" role="tablist" aria-label="パーク切替">
         <button id="btn-land" class="park-btn active" type="button">🏰 ランド</button>
         <button id="btn-sea" class="park-btn" type="button">🌊 シー</button>
       </div>
-      <div class="status-side">
-        <div id="today-hours" class="hours-badge">🕘 本日の開園時間：9:00〜21:00</div>
-        <div id="log-meta-small" class="log-meta-small">読み込み中...</div>
-      </div>
+      <div id="log-meta-small" class="log-meta-small">読み込み中...</div>
     </div>
 
     <div class="mode-switch" role="tablist" aria-label="目的切替">
       <button id="mode-plan" class="mode-btn plan-style active" type="button">
-        <span class="m-title">🗓️ これから行く人向け（日程・時間帯選び）</span>
-        <span class="m-desc">混雑率の推移と、アトラクション別の待ち時間カーブをチェック</span>
+        <span class="m-title">🗓️ これから行く人</span>
+        <span class="m-sub">混雑率・時間帯別推移</span>
       </button>
       <button id="mode-park" class="mode-btn park-style" type="button">
-        <span class="m-title">🎢 園内で遊ぶ人向け（今すぐ動くための表示）</span>
-        <span class="m-desc">注目施設のいまの待ち時間・20分以下・直近の変動を確認</span>
+        <span class="m-title">🎢 園内で遊ぶ人</span>
+        <span class="m-sub">直近変動・いまの待ち時間</span>
       </button>
     </div>
 
@@ -435,20 +443,24 @@
     <section id="view-plan">
       <div class="panel">
         <div class="panel-head">
-          <h2 class="panel-title" id="plan-chart-heading">📊 混雑率の推移（直近1週間）</h2>
-          <div class="pill-row" role="group" aria-label="表示期間切替">
+          <div class="panel-head-row">
+            <h2 class="panel-title" id="plan-chart-heading">📊 混雑率の推移（1週間）</h2>
+          </div>
+          <div class="period-row" role="group" aria-label="表示期間切替">
+            <button class="pill-btn period-btn" data-period="1d" type="button">1日</button>
+            <button class="pill-btn period-btn" data-period="3d" type="button">3日</button>
             <button class="pill-btn period-btn active" data-period="1w" type="button">1週間</button>
+            <button class="pill-btn period-btn" data-period="2w" type="button">2週間</button>
             <button class="pill-btn period-btn" data-period="1m" type="button">1か月</button>
             <button class="pill-btn period-btn" data-period="3m" type="button">3か月</button>
-            <button class="pill-btn period-btn" data-period="1d" type="button">1日（8:00〜21時）</button>
           </div>
         </div>
 
-        <canvas id="planComboChart" height="125"></canvas>
+        <canvas id="planComboChart" height="190"></canvas>
 
-        <div style="margin-top: 14px;">
-          <div style="font-size: 12px; font-weight: 800; color: var(--muted);">
-            👇 アトラクションボタンを押すと、待ち時間（第2軸・分）の線グラフを表示します（もう一度押すと解除）
+        <div style="margin-top: 10px;">
+          <div style="font-size: 11px; font-weight: 800; color: var(--muted);">
+            👇 アトラクション押下で待ち時間（右軸・分）を表示（再押下で解除）
           </div>
           <div id="plan-attr-buttons" class="attr-btn-grid"></div>
         </div>
@@ -461,50 +473,50 @@
         <div class="kpi-box">
           <div class="kpi-label">⏸️ 今非稼働</div>
           <div id="park-non-normal-count" class="kpi-val">-</div>
-          <div class="kpi-hint" style="color: var(--muted);">通常案内以外の施設数</div>
+          <div class="kpi-hint" style="color: var(--muted);">通常案内以外</div>
         </div>
         <button id="btn-short-20" class="kpi-box clickable" type="button">
           <div class="kpi-label">⚡ 待ち時間20分以下</div>
           <div id="park-short-20-count" class="kpi-val">-</div>
-          <div class="kpi-hint">タップして一覧を見る →</div>
+          <div class="kpi-hint">タップで一覧へ →</div>
         </button>
       </div>
 
-      <!-- 20分以下一覧パネル（クリック時表示） -->
+      <!-- 20分以下一覧パネル -->
       <div id="short-20-panel" class="panel hidden">
-        <div class="panel-head">
-          <h2 class="panel-title">⚡ いま待ち時間20分以下のアトラクション</h2>
+        <div class="panel-head-row" style="margin-bottom: 8px;">
+          <h2 class="panel-title">⚡ いま待ち時間20分以下</h2>
           <button id="btn-back-from-short" class="back-btn" type="button">← 戻る</button>
         </div>
         <div id="short-20-table-wrap"></div>
       </div>
 
-      <!-- メイン：注目アトラクションの現在の待ち時間一覧 -->
+      <!-- 園内メイン：1. 直近待ち時間グラフ（上） → 2. 注目アトラクション現在待ち時間表（下） -->
       <div id="park-main-content">
         <div class="panel">
-          <div class="panel-head">
-            <h2 class="panel-title">🌟 注目アトラクションの現在の待ち時間</h2>
-            <span style="font-size: 11px; color: var(--muted); font-weight: 700;">人気＋やや人気ピックアップ</span>
+          <div class="panel-head-row" style="margin-bottom: 8px;">
+            <h2 class="panel-title">📈 注目アトラクションの直近待ち時間変動</h2>
+            <div style="display:flex; gap:4px;" role="group" aria-label="表示時間幅切替">
+              <button class="pill-btn park-pill range-btn active" data-hours="3" type="button">3h</button>
+              <button class="pill-btn park-pill range-btn" data-hours="6" type="button">6h</button>
+              <button class="pill-btn park-pill range-btn" data-hours="9" type="button">9h</button>
+            </div>
           </div>
-          <div id="park-featured-list" class="featured-grid"></div>
+          <canvas id="parkTrendChart" height="205"></canvas>
         </div>
 
         <div class="panel">
-          <div class="panel-head">
-            <h2 class="panel-title">📈 注目アトラクションの直近待ち時間変動</h2>
-            <div class="pill-row" role="group" aria-label="表示時間幅切替">
-              <button class="pill-btn park-pill range-btn active" data-hours="3" type="button">直近3h</button>
-              <button class="pill-btn park-pill range-btn" data-hours="6" type="button">直近6h</button>
-              <button class="pill-btn park-pill range-btn" data-hours="9" type="button">直近9h</button>
-            </div>
+          <div class="panel-head-row" style="margin-bottom: 6px;">
+            <h2 class="panel-title">🌟 注目アトラクションの現在待ち時間</h2>
+            <span style="font-size: 10px; color: var(--muted); font-weight: 800;">人気＋やや人気</span>
           </div>
-          <canvas id="parkTrendChart" height="125"></canvas>
+          <div id="park-featured-table-wrap"></div>
         </div>
       </div>
     </section>
 
     <footer class="footer-note">
-      ※混雑率・待ち時間・開園時間の目安は収集ログおよび独自係数を用いた参考値です。実際のパーク運営状況と異なる場合があります。
+      ※混雑率・待ち時間・開園時間は収集ログおよび独自係数を用いた参考値です。実際の運営状況と異なる場合があります。
     </footer>
   </div>
 
@@ -514,13 +526,14 @@
     // 参考カレンダー（12/9 ランド34・シー22前後）に合わせた混雑率算出係数
     const CONGESTION_COEFFICIENT = 0.024;
 
-    // 当日の開園時間目安（ログに開園時間フィールドがあればそちらを優先し、なければ既定値を表示）
+    // 表示開始基準日時（12/8 21:50〜12/9朝の空白を避け、12/9 09:00以降を対象）
+    const START_FILTER_TS = new Date("2026-12-09T09:00:00+09:00").getTime();
+
     const DEFAULT_OPENING_HOURS = {
       land: "9:00〜21:00",
       sea: "9:00〜21:00"
     };
 
-    // 注目アトラクション（人気＋やや人気・各パーク13〜14施設）
     const FEATURED_ATTRACTIONS = {
       land: [
         "美女と野獣“魔法のものがたり”",
@@ -556,10 +569,10 @@
     };
 
     const PALETTE = [
-      "#ec4899", "#8b5cf6", "#0ea5e9", "#10b981",
-      "#f59e0b", "#ef4444", "#6366f1", "#14b8a6",
-      "#f97316", "#a855f7", "#06b6d4", "#84cc16",
-      "#e11d48", "#3b82f6"
+      "#ec4899", "#7c3aed", "#0284c7", "#0d9488",
+      "#d97706", "#dc2626", "#4f46e5", "#059669",
+      "#ea580c", "#9333ea", "#0891b2", "#65a30d",
+      "#e11d48", "#2563eb"
     ];
 
     let allLogs = [];
@@ -569,9 +582,29 @@
     let selectedPlanAttraction = null;
     let currentRangeHours = 3;
     let showingShort20List = false;
+    let deviceMode = "mobile"; // "mobile" | "pc"
 
     let planChartInstance = null;
     let parkChartInstance = null;
+
+    function detectInitialDeviceMode() {
+      const isTouch = ("ontouchstart" in window) || (navigator.maxTouchPoints > 0);
+      const isSmallScreen = window.innerWidth <= 768;
+      return (isSmallScreen || isTouch) ? "mobile" : "mobile";
+    }
+
+    function applyDeviceMode(mode) {
+      deviceMode = mode;
+      document.body.classList.toggle("device-pc", mode === "pc");
+      document.getElementById("btn-dev-mobile").classList.toggle("active", mode === "mobile");
+      document.getElementById("btn-dev-pc").classList.toggle("active", mode === "pc");
+    }
+
+    function parseDateSafe(isoStr) {
+      if (!isoStr) return null;
+      const d = new Date(isoStr);
+      return Number.isNaN(d.getTime()) ? null : d;
+    }
 
     function calcCongestionRate(snap) {
       if (!snap || !Array.isArray(snap.attractions)) return 0;
@@ -584,7 +617,6 @@
         }
       }
       if (normalCount === 0) return 0;
-      // 稼働施設数によるわずかな補正を加えつつ、待ち時間合計ベースで算出
       const countFactor = 0.85 + Math.min(normalCount, 30) * 0.005;
       return Number((totalWait * CONGESTION_COEFFICIENT * countFactor).toFixed(1));
     }
@@ -596,12 +628,6 @@
         return 0;
       }
       return found.wait_minutes;
-    }
-
-    function parseDateSafe(isoStr) {
-      if (!isoStr) return null;
-      const d = new Date(isoStr);
-      return Number.isNaN(d.getTime()) ? null : d;
     }
 
     function getTodayOpeningHoursText(park, parkLogs) {
@@ -626,7 +652,7 @@
       return matched.length > 0 ? matched : configured;
     }
 
-    function formatShortDateTime(d) {
+    function formatMonthDayTime(d) {
       const mm = String(d.getMonth() + 1).padStart(2, "0");
       const dd = String(d.getDate()).padStart(2, "0");
       const hh = String(d.getHours()).padStart(2, "0");
@@ -640,50 +666,66 @@
       return `${hh}:${mi}`;
     }
 
-    function renderPlanMode(parkLogs) {
-      const headingMap = {
-        "1w": "📊 混雑率の推移（直近1週間）",
-        "1m": "📊 混雑率の推移（直近1か月）",
-        "3m": "📊 混雑率の推移（直近3か月）",
-        "1d": "📊 混雑率の推移（1日・8:00〜21:00）"
-      };
-      document.getElementById("plan-chart-heading").textContent = headingMap[currentPeriod];
+    // 30分単位スロットに丸める
+    function floorTo30Min(d) {
+      return new Date(
+        d.getFullYear(),
+        d.getMonth(),
+        d.getDate(),
+        d.getHours(),
+        d.getMinutes() >= 30 ? 30 : 0,
+        0
+      );
+    }
 
-      const latest = parkLogs[parkLogs.length - 1];
-      const refDate = parseDateSafe(latest?.fetched_at) || new Date();
-
-      let labels = [];
-      let congestionSeries = [];
-      let attractionSeries = [];
-
-      const featured = getFeaturedList(currentPark, parkLogs);
-      if (selectedPlanAttraction && !featured.includes(selectedPlanAttraction)) {
-        selectedPlanAttraction = null;
-      }
-
-      if (currentPeriod === "1d") {
-        const targetDayKey = `${refDate.getFullYear()}-${refDate.getMonth()}-${refDate.getDate()}`;
-        const dayLogs = parkLogs.filter(s => {
-          const d = parseDateSafe(s.fetched_at);
-          if (!d) return false;
-          const k = `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
-          const h = d.getHours();
-          return k === targetDayKey && h >= 8 && h <= 21;
-        });
-
-        const slots = [];
-        for (let h = 8; h <= 21; h++) {
-          for (const m of [0, 30]) {
-            if (h === 21 && m > 0) continue;
-            slots.push(new Date(refDate.getFullYear(), refDate.getMonth(), refDate.getDate(), h, m, 0));
+    // 60分単位オートスケール上限（最低60分、超えたら120, 180...）
+    function calcSixtyStepMax(datasets) {
+      let maxVal = 0;
+      for (const ds of datasets) {
+        for (const v of ds.data || []) {
+          if (typeof v === "number" && !Number.isNaN(v) && v > maxVal) {
+            maxVal = v;
           }
         }
+      }
+      return Math.max(60, Math.ceil(maxVal / 60) * 60);
+    }
 
-        labels = slots.map(d => formatTimeHM(d));
-        congestionSeries = slots.map(slot => {
+    // 30分おきスロット配列を生成してログをマッピング
+    function buildThirtyMinSeries(logs, startTs, endTs, featured, selectedAttr, includeDateInLabel) {
+      const startSlot = floorTo30Min(new Date(startTs));
+      const endSlot = floorTo30Min(new Date(endTs));
+
+      const slots = [];
+      for (let t = startSlot.getTime(); t <= endSlot.getTime(); t += 30 * 60 * 1000) {
+        slots.push(new Date(t));
+      }
+
+      const labels = slots.map(d =>
+        includeDateInLabel ? formatMonthDayTime(d) : formatTimeHM(d)
+      );
+
+      const congestionSeries = slots.map(slot => {
+        let best = null;
+        let minDiff = Infinity;
+        for (const s of logs) {
+          const sd = parseDateSafe(s.fetched_at);
+          if (!sd) continue;
+          const diff = Math.abs(sd.getTime() - slot.getTime());
+          if (diff <= 20 * 60 * 1000 && diff < minDiff) {
+            minDiff = diff;
+            best = s;
+          }
+        }
+        return best ? calcCongestionRate(best) : 0;
+      });
+
+      let attractionSeries = [];
+      if (selectedAttr && featured.includes(selectedAttr)) {
+        attractionSeries = slots.map(slot => {
           let best = null;
           let minDiff = Infinity;
-          for (const s of dayLogs) {
+          for (const s of logs) {
             const sd = parseDateSafe(s.fetched_at);
             if (!sd) continue;
             const diff = Math.abs(sd.getTime() - slot.getTime());
@@ -692,45 +734,55 @@
               best = s;
             }
           }
-          return best ? calcCongestionRate(best) : 0;
+          return best ? getAttractionWaitZero(best, selectedAttr) : 0;
         });
-
-        if (selectedPlanAttraction) {
-          attractionSeries = slots.map(slot => {
-            let best = null;
-            let minDiff = Infinity;
-            for (const s of dayLogs) {
-              const sd = parseDateSafe(s.fetched_at);
-              if (!sd) continue;
-              const diff = Math.abs(sd.getTime() - slot.getTime());
-              if (diff <= 20 * 60 * 1000 && diff < minDiff) {
-                minDiff = diff;
-                best = s;
-              }
-            }
-            return best ? getAttractionWaitZero(best, selectedPlanAttraction) : 0;
-          });
-        }
-      } else {
-        const daysMap = { "1w": 7, "1m": 30, "3m": 90 };
-        const spanDays = daysMap[currentPeriod] || 7;
-        const cutoff = refDate.getTime() - spanDays * 24 * 60 * 60 * 1000;
-
-        const periodLogs = parkLogs.filter(s => {
-          const d = parseDateSafe(s.fetched_at);
-          return d && d.getTime() >= cutoff;
-        });
-
-        labels = periodLogs.map(s => {
-          const d = parseDateSafe(s.fetched_at);
-          return d ? formatShortDateTime(d) : "0";
-        });
-        congestionSeries = periodLogs.map(s => calcCongestionRate(s));
-
-        if (selectedPlanAttraction) {
-          attractionSeries = periodLogs.map(s => getAttractionWaitZero(s, selectedPlanAttraction));
-        }
       }
+
+      return { labels, congestionSeries, attractionSeries };
+    }
+
+    function renderPlanMode(parkLogs) {
+      const labelMap = {
+        "1d": "1日",
+        "3d": "3日",
+        "1w": "1週間",
+        "2w": "2週間",
+        "1m": "1か月",
+        "3m": "3か月"
+      };
+      document.getElementById("plan-chart-heading").textContent =
+        `📊 混雑率の推移（${labelMap[currentPeriod] || "1週間"}・30分おき）`;
+
+      const latest = parkLogs[parkLogs.length - 1];
+      const latestDate = parseDateSafe(latest?.fetched_at) || new Date();
+      const endTs = latestDate.getTime();
+
+      const daysMap = { "1d": 1, "3d": 3, "1w": 7, "2w": 14, "1m": 30, "3m": 90 };
+      const spanDays = daysMap[currentPeriod] || 7;
+      const rawStartTs = endTs - spanDays * 24 * 60 * 60 * 1000;
+
+      // 12/8 21:50〜12/9 朝の空白を避けるため、12/9 09:00以降に揃える
+      const effectiveStartTs = Math.max(rawStartTs, START_FILTER_TS);
+      const safeStartTs = effectiveStartTs <= endTs ? effectiveStartTs : START_FILTER_TS;
+
+      const filteredLogs = parkLogs.filter(s => {
+        const d = parseDateSafe(s.fetched_at);
+        return d && d.getTime() >= safeStartTs;
+      });
+
+      const featured = getFeaturedList(currentPark, parkLogs);
+      if (selectedPlanAttraction && !featured.includes(selectedPlanAttraction)) {
+        selectedPlanAttraction = null;
+      }
+
+      const { labels, congestionSeries, attractionSeries } = buildThirtyMinSeries(
+        filteredLogs,
+        safeStartTs,
+        endTs,
+        featured,
+        selectedPlanAttraction,
+        currentPeriod !== "1d"
+      );
 
       const btnContainer = document.getElementById("plan-attr-buttons");
       btnContainer.innerHTML = "";
@@ -751,10 +803,10 @@
           type: "bar",
           label: "混雑率（%）",
           data: congestionSeries,
-          backgroundColor: "rgba(56, 189, 248, 0.68)",
+          backgroundColor: "rgba(14, 165, 233, 0.72)",
           borderColor: "#0284c7",
-          borderWidth: 1.5,
-          borderRadius: 6,
+          borderWidth: 1,
+          borderRadius: 4,
           yAxisID: "y"
         }
       ];
@@ -767,24 +819,33 @@
           data: attractionSeries,
           borderColor: color,
           backgroundColor: color,
-          borderWidth: 3,
-          pointRadius: 2.5,
+          borderWidth: 2.5,
+          pointRadius: 2,
           tension: 0.25,
           spanGaps: false,
           yAxisID: "y1"
         });
       }
 
+      const rightMax = selectedPlanAttraction
+        ? calcSixtyStepMax([{ data: attractionSeries }])
+        : 60;
+
       const scales = {
         x: {
-          ticks: { maxRotation: 45, autoSkip: true, maxTicksLimit: 14 }
+          ticks: {
+            maxRotation: 40,
+            autoSkip: true,
+            maxTicksLimit: 10,
+            font: { size: 10 }
+          }
         },
         y: {
           type: "linear",
           position: "left",
           beginAtZero: true,
-          title: { display: true, text: "混雑率（%）", color: "#0284c7", font: { weight: "bold" } },
-          ticks: { color: "#0284c7" }
+          title: { display: true, text: "混雑率（%）", color: "#0284c7", font: { weight: "bold", size: 11 } },
+          ticks: { color: "#0284c7", font: { size: 10 } }
         }
       };
 
@@ -793,9 +854,11 @@
           type: "linear",
           position: "right",
           beginAtZero: true,
+          suggestedMax: rightMax,
+          max: rightMax,
           grid: { drawOnChartArea: false },
-          title: { display: true, text: "待ち時間（分）", color: "#db2777", font: { weight: "bold" } },
-          ticks: { color: "#db2777" }
+          title: { display: true, text: "待ち時間（分）", color: "#db2777", font: { weight: "bold", size: 11 } },
+          ticks: { color: "#db2777", stepSize: 30, font: { size: 10 } }
         };
       }
 
@@ -806,7 +869,7 @@
           responsive: true,
           interaction: { mode: "index", intersect: false },
           plugins: {
-            legend: { position: "top" }
+            legend: { position: "top", labels: { boxWidth: 12, font: { size: 11 } } }
           },
           scales
         }
@@ -826,20 +889,21 @@
       document.getElementById("park-non-normal-count").textContent = `${nonNormalCount}施設`;
       document.getElementById("park-short-20-count").textContent = `${short20List.length}施設`;
 
+      // 20分以下一覧テーブル
       const shortWrap = document.getElementById("short-20-table-wrap");
       if (short20List.length === 0) {
-        shortWrap.innerHTML = `<p style="font-size:13px; color:var(--muted); margin:6px 0;">現在、待ち時間20分以下のアトラクションはありません。</p>`;
+        shortWrap.innerHTML = `<p style="font-size:12px; color:var(--muted); margin:4px 0;">現在、待ち時間20分以下のアトラクションはありません。</p>`;
       } else {
         const rows = short20List.map(a => `
           <tr>
             <td style="font-weight:800;">${a.attraction_name || ""}</td>
-            <td><span class="wait-pill short">${a.wait_minutes}分</span></td>
+            <td style="text-align:right;"><span class="wait-tag short">${a.wait_minutes}分</span></td>
           </tr>
         `).join("");
         shortWrap.innerHTML = `
-          <table class="short-list-table">
+          <table class="compact-table">
             <thead>
-              <tr><th>アトラクション</th><th>待ち時間</th></tr>
+              <tr><th>アトラクション</th><th style="text-align:right;">待ち時間</th></tr>
             </thead>
             <tbody>${rows}</tbody>
           </table>
@@ -849,44 +913,15 @@
       document.getElementById("short-20-panel").classList.toggle("hidden", !showingShort20List);
       document.getElementById("park-main-content").classList.toggle("hidden", showingShort20List);
 
+      // 上段：注目アトラクションの直近待ち時間変動グラフ（30分おき・縦軸60分刻みオートスケール）
       const featured = getFeaturedList(currentPark, parkLogs);
-      const featuredContainer = document.getElementById("park-featured-list");
-      featuredContainer.innerHTML = "";
-
-      for (const name of featured) {
-        const found = attrs.find(a => a.attraction_name === name);
-        const isNormal = found && found.status === "normal" && typeof found.wait_minutes === "number";
-        const waitVal = isNormal ? found.wait_minutes : null;
-
-        let badgeHtml = `<span class="wait-pill off">非稼働</span>`;
-        if (waitVal !== null) {
-          const cls = waitVal <= 20 ? "wait-pill short" : "wait-pill";
-          badgeHtml = `<span class="${cls}">${waitVal}分</span>`;
-        }
-
-        const div = document.createElement("div");
-        div.className = "featured-item";
-        div.innerHTML = `
-          <div class="featured-name">${name}</div>
-          ${badgeHtml}
-        `;
-        featuredContainer.appendChild(div);
-      }
-
-      // 直近3h / 6h / 9h・30分おき目盛り（記録なしスロットも 0 として表示）
       const refDate = parseDateSafe(latest?.fetched_at) || new Date();
-      const endSlot = new Date(
-        refDate.getFullYear(),
-        refDate.getMonth(),
-        refDate.getDate(),
-        refDate.getHours(),
-        refDate.getMinutes() >= 30 ? 30 : 0,
-        0
-      );
-      const totalSlots = currentRangeHours * 2;
+      const endSlot = floorTo30Min(refDate);
+      const startSlot = new Date(endSlot.getTime() - currentRangeHours * 60 * 60 * 1000);
+
       const timeSlots = [];
-      for (let i = totalSlots; i >= 0; i--) {
-        timeSlots.push(new Date(endSlot.getTime() - i * 30 * 60 * 1000));
+      for (let t = startSlot.getTime(); t <= endSlot.getTime(); t += 30 * 60 * 1000) {
+        timeSlots.push(new Date(t));
       }
 
       const labels = timeSlots.map(d => formatTimeHM(d));
@@ -912,12 +947,14 @@
           data,
           borderColor: color,
           backgroundColor: color,
-          borderWidth: 2.2,
-          pointRadius: 2.5,
+          borderWidth: 2,
+          pointRadius: 2,
           tension: 0.25,
           spanGaps: false
         };
       });
+
+      const yMax = calcSixtyStepMax(datasets);
 
       if (parkChartInstance) parkChartInstance.destroy();
       parkChartInstance = new Chart(document.getElementById("parkTrendChart").getContext("2d"), {
@@ -927,19 +964,49 @@
           responsive: true,
           interaction: { mode: "index", intersect: false },
           plugins: {
-            legend: { position: "bottom" }
+            legend: { position: "bottom", labels: { boxWidth: 10, font: { size: 10 } } }
           },
           scales: {
             x: {
-              title: { display: true, text: "時刻（30分おき）" }
+              title: { display: true, text: "時刻（30分おき）", font: { size: 10 } },
+              ticks: { font: { size: 10 } }
             },
             y: {
               beginAtZero: true,
-              title: { display: true, text: "待ち時間（分）" }
+              suggestedMax: yMax,
+              max: yMax,
+              title: { display: true, text: "待ち時間（分）", font: { size: 10 } },
+              ticks: { stepSize: 30, font: { size: 10 } }
             }
           }
         }
       });
+
+      // 下段：注目アトラクション現在待ち時間（省スペース一括表）
+      const tableRows = featured.map(name => {
+        const found = attrs.find(a => a.attraction_name === name);
+        const isNormal = found && found.status === "normal" && typeof found.wait_minutes === "number";
+        let badge = `<span class="wait-tag off">非稼働</span>`;
+        if (isNormal) {
+          const cls = found.wait_minutes <= 20 ? "wait-tag short" : "wait-tag";
+          badge = `<span class="${cls}">${found.wait_minutes}分</span>`;
+        }
+        return `
+          <tr>
+            <td style="font-weight:800;">${name}</td>
+            <td style="text-align:right;">${badge}</td>
+          </tr>
+        `;
+      }).join("");
+
+      document.getElementById("park-featured-table-wrap").innerHTML = `
+        <table class="compact-table">
+          <thead>
+            <tr><th>アトラクション</th><th style="text-align:right;">現在</th></tr>
+          </thead>
+          <tbody>${tableRows}</tbody>
+        </table>
+      `;
     }
 
     function renderAll() {
@@ -967,8 +1034,8 @@
 
       const latest = parkLogs[parkLogs.length - 1];
       const latestDate = parseDateSafe(latest.fetched_at);
-      const latestStr = latestDate ? formatShortDateTime(latestDate) : (latest.fetched_at || "-");
-      metaSmallEl.textContent = `最新ログ: ${latestStr} ／ データ数: ${parkLogs.length}件`;
+      const latestStr = latestDate ? formatMonthDayTime(latestDate) : (latest.fetched_at || "-");
+      metaSmallEl.textContent = `最新: ${latestStr} ／ データ数: ${parkLogs.length}件`;
 
       const latestCongestion = calcCongestionRate(latest);
       if (latestCongestion === 0) {
@@ -986,6 +1053,17 @@
     }
 
     async function init() {
+      applyDeviceMode(detectInitialDeviceMode());
+
+      document.getElementById("btn-dev-mobile").addEventListener("click", () => {
+        applyDeviceMode("mobile");
+        renderAll();
+      });
+      document.getElementById("btn-dev-pc").addEventListener("click", () => {
+        applyDeviceMode("pc");
+        renderAll();
+      });
+
       document.getElementById("btn-land").addEventListener("click", () => {
         currentPark = "land";
         showingShort20List = false;
