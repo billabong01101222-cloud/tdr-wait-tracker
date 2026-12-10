@@ -270,6 +270,44 @@
       color: #ffffff;
     }
 
+    /* 対象日＆朝昼晩の凡例バー */
+    .chart-meta-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-bottom: 6px;
+    }
+    .target-date-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      background: #eff6ff;
+      border: 1px solid #bfdbfe;
+      color: #1d4ed8;
+      font-size: 11px;
+      font-weight: 900;
+      padding: 2px 9px;
+      border-radius: 999px;
+    }
+    .tod-legend {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 10px;
+      font-weight: 800;
+      color: var(--muted);
+    }
+    .tod-dot {
+      display: inline-block;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      margin-right: 2px;
+      vertical-align: middle;
+    }
+
     /* 目安コメント＆シェアボックス */
     .advice-card {
       background: linear-gradient(135deg, #fff1f2 0%, #f0f9ff 100%);
@@ -642,7 +680,16 @@
           </div>
         </div>
 
-        <canvas id="planComboChart" height="190"></canvas>
+        <div class="chart-meta-bar">
+          <span id="plan-target-date-badge" class="target-date-badge">📅 対象日：-</span>
+          <div class="tod-legend">
+            <span><i class="tod-dot" style="background:#0ea5e9;"></i>🌅 朝(〜11:30)</span>
+            <span><i class="tod-dot" style="background:#ec4899;"></i>☀️ 昼(12:00〜16:30)</span>
+            <span><i class="tod-dot" style="background:#7c3aed;"></i>🌙 晩(17:00〜)</span>
+          </div>
+        </div>
+
+        <canvas id="planComboChart" height="195"></canvas>
 
         <div style="margin-top: 10px;">
           <div style="font-size: 11px; font-weight: 800; color: var(--muted);">
@@ -680,7 +727,6 @@
 
       <!-- 園内メイン -->
       <div id="park-main-content">
-        <!-- いま穴場ピックアップ＆待ち時間長めTOP3 -->
         <div class="anaba-card">
           <div class="anaba-head">
             <h2 class="anaba-title">🎯 いま狙い目の穴場ピックアップ</h2>
@@ -693,7 +739,6 @@
           </div>
         </div>
 
-        <!-- 上段：注目アトラクションの直近待ち時間変動グラフ -->
         <div class="panel">
           <div class="panel-head-row" style="margin-bottom: 8px;">
             <h2 class="panel-title">📈 注目アトラクションの直近待ち時間変動</h2>
@@ -706,7 +751,6 @@
           <canvas id="parkTrendChart" height="205"></canvas>
         </div>
 
-        <!-- 下段：エリア別絞り込み付き現在待ち時間一覧 -->
         <div class="panel">
           <div class="panel-head-row" style="margin-bottom: 6px;">
             <h2 class="panel-title">🌟 現在の待ち時間（エリア別絞り込み）</h2>
@@ -726,7 +770,6 @@
   <script>
     const DATA_URL = "./data/wait_time_logs.json";
 
-    // 12/10の日中平均が約55%前後に届くように調整した係数
     const CONGESTION_COEFFICIENT = 0.075;
     const START_FILTER_TS = new Date("2026-12-09T09:00:00+09:00").getTime();
 
@@ -859,6 +902,76 @@
 
     let planChartInstance = null;
     let parkChartInstance = null;
+
+    // 時間帯ごとの色分け（朝：水色／昼：コーラルピンク／晩：パープル）
+    function getTimeOfDayStyle(d) {
+      const minutes = d.getHours() * 60 + d.getMinutes();
+      if (minutes < 12 * 60) {
+        return {
+          zone: "morning",
+          fill: "rgba(14, 165, 233, 0.78)",
+          border: "#0284c7",
+          bgZone: "rgba(224, 242, 254, 0.45)"
+        };
+      }
+      if (minutes < 17 * 60) {
+        return {
+          zone: "day",
+          fill: "rgba(236, 72, 153, 0.78)",
+          border: "#db2777",
+          bgZone: "rgba(254, 243, 199, 0.42)"
+        };
+      }
+      return {
+        zone: "evening",
+        fill: "rgba(124, 58, 237, 0.78)",
+        border: "#6d28d9",
+        bgZone: "rgba(237, 233, 254, 0.48)"
+      };
+    }
+
+    // 朝・昼・晩の背景帯を描画するChart.jsプラグイン
+    const timeOfDayBandsPlugin = {
+      id: "timeOfDayBands",
+      beforeDatasetsDraw(chart, args, pluginOptions) {
+        const slotDates = pluginOptions?.slotDates;
+        if (!Array.isArray(slotDates) || slotDates.length === 0) return;
+
+        const { ctx, chartArea, scales } = chart;
+        const xScale = scales?.x;
+        if (!ctx || !chartArea || !xScale) return;
+
+        ctx.save();
+        let startIdx = 0;
+        let currentZone = getTimeOfDayStyle(slotDates[0]).zone;
+
+        const drawBand = (fromIdx, toIdx, zone) => {
+          const styleObj = getTimeOfDayStyle(slotDates[fromIdx]);
+          const leftCenter = xScale.getPixelForValue(fromIdx);
+          const rightCenter = xScale.getPixelForValue(toIdx);
+          const step = slotDates.length > 1
+            ? Math.abs(xScale.getPixelForValue(1) - xScale.getPixelForValue(0)) / 2
+            : 12;
+          const xStart = Math.max(chartArea.left, leftCenter - step);
+          const xEnd = Math.min(chartArea.right, rightCenter + step);
+          if (xEnd > xStart) {
+            ctx.fillStyle = styleObj.bgZone;
+            ctx.fillRect(xStart, chartArea.top, xEnd - xStart, chartArea.bottom - chartArea.top);
+          }
+        };
+
+        for (let i = 1; i < slotDates.length; i++) {
+          const z = getTimeOfDayStyle(slotDates[i]).zone;
+          if (z !== currentZone) {
+            drawBand(startIdx, i - 1, currentZone);
+            startIdx = i;
+            currentZone = z;
+          }
+        }
+        drawBand(startIdx, slotDates.length - 1, currentZone);
+        ctx.restore();
+      }
+    };
 
     function detectInitialDeviceMode() {
       return "mobile";
@@ -1024,7 +1137,7 @@
         });
       }
 
-      return { labels, congestionSeries, attractionSeries };
+      return { labels, slots, congestionSeries, attractionSeries };
     }
 
     function updatePlanAdviceAndShare(parkLogs, filteredLogs, periodLabel) {
@@ -1089,8 +1202,6 @@
         "3m": "3か月"
       };
       const periodLabel = labelMap[currentPeriod] || "1週間";
-      document.getElementById("plan-chart-heading").textContent =
-        `📊 混雑率の推移（${periodLabel}・30分おき）`;
 
       const latest = parkLogs[parkLogs.length - 1];
       const latestDate = parseDateSafe(latest?.fetched_at) || new Date();
@@ -1108,6 +1219,19 @@
         return d && d.getTime() >= safeStartTs;
       });
 
+      const targetDateBadge = document.getElementById("plan-target-date-badge");
+      if (currentPeriod === "1d") {
+        const dayStr = `${latestDate.getFullYear()}年${latestDate.getMonth() + 1}月${latestDate.getDate()}日(${["日","月","火","水","木","金","土"][latestDate.getDay()]})`;
+        document.getElementById("plan-chart-heading").textContent =
+          `📊 混雑率の推移（1日・${formatDateWithWeekday(latestDate)}・30分おき）`;
+        targetDateBadge.textContent = `📅 対象日：${dayStr}`;
+      } else {
+        document.getElementById("plan-chart-heading").textContent =
+          `📊 混雑率の推移（${periodLabel}・30分おき）`;
+        const startD = new Date(safeStartTs);
+        targetDateBadge.textContent = `📅 期間：${formatDateWithWeekday(startD)} 〜 ${formatDateWithWeekday(latestDate)}`;
+      }
+
       updatePlanAdviceAndShare(parkLogs, filteredLogs, periodLabel);
 
       const featured = getFeaturedList(currentPark, parkLogs);
@@ -1115,7 +1239,7 @@
         selectedPlanAttraction = null;
       }
 
-      const { labels, congestionSeries, attractionSeries } = buildThirtyMinSeries(
+      const { labels, slots, congestionSeries, attractionSeries } = buildThirtyMinSeries(
         filteredLogs,
         safeStartTs,
         endTs,
@@ -1123,6 +1247,9 @@
         selectedPlanAttraction,
         currentPeriod !== "1d"
       );
+
+      const barColors = slots.map(d => getTimeOfDayStyle(d).fill);
+      const barBorders = slots.map(d => getTimeOfDayStyle(d).border);
 
       const btnContainer = document.getElementById("plan-attr-buttons");
       btnContainer.innerHTML = "";
@@ -1143,8 +1270,8 @@
           type: "bar",
           label: "混雑率（%）",
           data: congestionSeries,
-          backgroundColor: "rgba(14, 165, 233, 0.72)",
-          borderColor: "#0284c7",
+          backgroundColor: barColors,
+          borderColor: barBorders,
           borderWidth: 1,
           borderRadius: 4,
           yAxisID: "y"
@@ -1205,10 +1332,12 @@
       if (planChartInstance) planChartInstance.destroy();
       planChartInstance = new Chart(document.getElementById("planComboChart").getContext("2d"), {
         data: { labels, datasets },
+        plugins: [timeOfDayBandsPlugin],
         options: {
           responsive: true,
           interaction: { mode: "index", intersect: false },
           plugins: {
+            timeOfDayBands: { slotDates: slots },
             legend: { position: "top", labels: { boxWidth: 12, font: { size: 11 } } }
           },
           scales
