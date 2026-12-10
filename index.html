@@ -318,6 +318,120 @@
       vertical-align: middle;
     }
 
+    /* チケット代カレンダー（2か月分） */
+    .ticket-span-switch {
+      display: inline-flex;
+      gap: 4px;
+    }
+    .ticket-span-btn {
+      border: 1.5px solid #f9a8d4;
+      background: #fdf2f8;
+      color: #be185d;
+      font-size: 10.5px;
+      font-weight: 800;
+      padding: 4px 9px;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+    .ticket-span-btn.active {
+      background: #ec4899;
+      border-color: #ec4899;
+      color: #ffffff;
+    }
+    .ticket-picked-banner {
+      background: #fdf2f8;
+      border: 1px solid #fbcfe8;
+      border-radius: 12px;
+      padding: 7px 10px;
+      font-size: 11px;
+      font-weight: 800;
+      color: #9d174d;
+      margin-bottom: 8px;
+    }
+    .two-month-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+    }
+    body.device-pc .two-month-grid {
+      grid-template-columns: repeat(2, 1fr);
+    }
+    .month-box {
+      border: 1px solid #e2e8f0;
+      border-radius: 14px;
+      padding: 8px;
+      background: #f8fafc;
+    }
+    .month-box-title {
+      font-size: 12px;
+      font-weight: 900;
+      color: #0f172a;
+      margin: 0 0 6px;
+      text-align: center;
+    }
+    .cal-table {
+      width: 100%;
+      border-collapse: separate;
+      border-spacing: 2px;
+      table-layout: fixed;
+    }
+    .cal-table th {
+      font-size: 10px;
+      font-weight: 800;
+      color: var(--muted);
+      padding: 3px 0;
+      text-align: center;
+    }
+    .cal-table th.sun { color: #e11d48; }
+    .cal-table th.sat { color: #0284c7; }
+    .cal-day-cell {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      padding: 3px 2px;
+      text-align: center;
+      cursor: pointer;
+      vertical-align: top;
+      transition: transform 0.08s ease, border-color 0.12s ease;
+    }
+    .cal-day-cell:hover {
+      border-color: #ec4899;
+    }
+    .cal-day-cell.empty {
+      background: transparent;
+      border-color: transparent;
+      cursor: default;
+    }
+    .cal-day-cell.selected {
+      border: 2px solid #ec4899;
+      background: #fdf2f8;
+    }
+    .cal-day-cell.today-mark {
+      box-shadow: inset 0 0 0 1.5px #0284c7;
+    }
+    .cal-num {
+      display: block;
+      font-size: 10.5px;
+      font-weight: 900;
+      line-height: 1.2;
+    }
+    .cal-num.sun { color: #e11d48; }
+    .cal-num.sat { color: #0284c7; }
+    .cal-price {
+      display: inline-block;
+      margin-top: 2px;
+      font-size: 9px;
+      font-weight: 800;
+      line-height: 1.15;
+      padding: 1px 3px;
+      border-radius: 5px;
+      white-space: nowrap;
+    }
+    .price-low { background: #dcfce7; color: #166534; }
+    .price-mid { background: #e0f2fe; color: #0369a1; }
+    .price-high { background: #fef3c7; color: #92400e; }
+    .price-peak { background: #ffe4e6; color: #be123c; }
+
     /* 目安コメント＆シェアボックス */
     .advice-card {
       background: linear-gradient(135deg, #fff1f2 0%, #f0f9ff 100%);
@@ -708,6 +822,24 @@
           <div id="plan-attr-buttons" class="attr-btn-grid"></div>
         </div>
       </div>
+
+      <!-- チケット代カレンダー（2か月分） -->
+      <div class="panel">
+        <div class="panel-head-row" style="margin-bottom: 8px;">
+          <h2 class="panel-title">🎟️ チケット代カレンダー（2か月分・1デー目安）</h2>
+          <div class="ticket-span-switch" role="group" aria-label="2か月表示切替">
+            <button id="btn-ticket-prev2" class="ticket-span-btn" type="button">前月〜今月</button>
+            <button id="btn-ticket-next2" class="ticket-span-btn active" type="button">今月〜翌月</button>
+          </div>
+        </div>
+        <div id="ticket-picked-info" class="ticket-picked-banner">
+          日付をタップすると1デーパスポートの目安料金と混雑率が表示されます。
+        </div>
+        <div id="ticket-two-month-grid" class="two-month-grid"></div>
+        <div style="margin-top: 6px; font-size: 10px; color: var(--muted); font-weight: 700;">
+          ※1デーパスポート大人料金の参考目安です（`TICKET_PRICE_TIERS` で日別・区分別の金額を調整可能）。
+        </div>
+      </div>
     </section>
 
     <!-- 今日遊びに行く人向け -->
@@ -751,7 +883,16 @@
 
         <div class="panel">
           <div class="panel-head-row" style="margin-bottom: 6px;">
-            <h2 id="park-trend-heading" class="panel-title">📈 注目アトラクションの直近待ち時間変動（3h）</h2>
+            <h2 class="panel-title">🌟 現在の待ち時間（エリア別絞り込み）</h2>
+            <span style="font-size: 10px; color: var(--muted); font-weight: 800;">エリアタップで絞込</span>
+          </div>
+          <div id="park-area-filters" class="area-filter-row"></div>
+          <div id="park-featured-table-wrap"></div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head-row" style="margin-bottom: 6px;">
+            <h2 id="park-trend-heading" class="panel-title">📈 注目アトラクションの待ち時間変動（3h）</h2>
             <div class="trend-range-row" role="group" aria-label="表示時間幅切替">
               <button class="pill-btn park-pill range-btn active" data-hours="3" type="button">3h</button>
               <button class="pill-btn park-pill range-btn" data-hours="6" type="button">6h</button>
@@ -763,20 +904,11 @@
           </div>
           <canvas id="parkTrendChart" height="205"></canvas>
         </div>
-
-        <div class="panel">
-          <div class="panel-head-row" style="margin-bottom: 6px;">
-            <h2 class="panel-title">🌟 現在の待ち時間（エリア別絞り込み）</h2>
-            <span style="font-size: 10px; color: var(--muted); font-weight: 800;">エリアタップで絞込</span>
-          </div>
-          <div id="park-area-filters" class="area-filter-row"></div>
-          <div id="park-featured-table-wrap"></div>
-        </div>
       </div>
     </section>
 
     <footer class="footer-note">
-      ※混雑率・待ち時間・開園時間は収集ログおよび独自係数を用いた参考値です。実際の運営状況と異なる場合があります。
+      ※混雑率・待ち時間・チケット代目安・開園時間は収集ログおよび独自係数・参考価格を用いた値です。実際の運営状況・公式価格と異なる場合があります。
     </footer>
   </div>
 
@@ -785,6 +917,14 @@
 
     const CONGESTION_COEFFICIENT = 0.075;
     const START_FILTER_TS = new Date("2026-12-09T09:00:00+09:00").getTime();
+
+    // 1デーパスポート参考価格帯（必要に応じて実価格に書き換え可能）
+    const TICKET_PRICE_TIERS = {
+      low: 7900,
+      mid: 8400,
+      high: 9400,
+      peak: 10900
+    };
 
     const DEFAULT_OPENING_HOURS = {
       land: "9:00〜21:00",
@@ -912,9 +1052,156 @@
     let selectedShortArea = "ALL";
     let deviceMode = "mobile";
     let latestShareText = "";
+    let ticketTwoMonthOffset = 0; // 0: 今月〜翌月 / -1: 前月〜今月
+    let selectedTicketDateKey = null;
 
     let planChartInstance = null;
     let parkChartInstance = null;
+
+    function toDateKey(d) {
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, "0");
+      const day = String(d.getDate()).padStart(2, "0");
+      return `${y}-${m}-${day}`;
+    }
+
+    function getTicketInfoForDate(d) {
+      const m = d.getMonth() + 1;
+      const day = d.getDate();
+      const dow = d.getDay(); // 0:日, 6:土
+
+      // 年末年始・繁忙期（12/24〜1/4、3月春休み後半など）
+      if ((m === 12 && day >= 24) || (m === 1 && day <= 4)) {
+        return { price: TICKET_PRICE_TIERS.peak, tier: "peak" };
+      }
+      if (dow === 0 || dow === 6) {
+        return { price: TICKET_PRICE_TIERS.high, tier: "high" };
+      }
+      if (dow === 5 || (m === 12 && day >= 18)) {
+        return { price: TICKET_PRICE_TIERS.mid, tier: "mid" };
+      }
+      return { price: TICKET_PRICE_TIERS.low, tier: "low" };
+    }
+
+    function buildSingleMonthHtml(year, monthIndex, baseDate, parkLogs) {
+      const firstDay = new Date(year, monthIndex, 1);
+      const lastDay = new Date(year, monthIndex + 1, 0);
+      const startDow = firstDay.getDay();
+      const daysInMonth = lastDay.getDate();
+      const todayKey = toDateKey(baseDate);
+
+      // その日のログ平均混雑率（存在する場合）
+      const dayRateMap = new Map();
+      for (const s of parkLogs) {
+        const sd = parseDateSafe(s.fetched_at);
+        if (!sd) continue;
+        const rate = calcCongestionRate(s);
+        if (rate <= 0) continue;
+        const k = toDateKey(sd);
+        if (!dayRateMap.has(k)) dayRateMap.set(k, []);
+        dayRateMap.get(k).push(rate);
+      }
+
+      const monthLabel = `${year}年${monthIndex + 1}月`;
+      const weekHeaders = `
+        <thead>
+          <tr>
+            <th class="sun">日</th><th>月</th><th>火</th><th>水</th><th>木</th><th>金</th><th class="sat">土</th>
+          </tr>
+        </thead>
+      `;
+
+      let cellsHtml = "";
+      let dowCursor = 0;
+      cellsHtml += "<tr>";
+      for (let i = 0; i < startDow; i++) {
+        cellsHtml += `<td class="cal-day-cell empty"></td>`;
+        dowCursor++;
+      }
+
+      for (let day = 1; day <= daysInMonth; day++) {
+        if (dowCursor === 7) {
+          cellsHtml += "</tr><tr>";
+          dowCursor = 0;
+        }
+        const curDate = new Date(year, monthIndex, day);
+        const key = toDateKey(curDate);
+        const dow = curDate.getDay();
+        const tInfo = getTicketInfoForDate(curDate);
+        const numCls = dow === 0 ? "cal-num sun" : dow === 6 ? "cal-num sat" : "cal-num";
+        const isSel = selectedTicketDateKey === key ? " selected" : "";
+        const isToday = todayKey === key ? " today-mark" : "";
+        const shortYen = `¥${Math.round(tInfo.price / 100) / 10}k`;
+
+        const rates = dayRateMap.get(key);
+        const avgRateText = rates && rates.length > 0
+          ? `${(rates.reduce((a, b) => a + b, 0) / rates.length).toFixed(1)}%`
+          : "未集計";
+
+        cellsHtml += `
+          <td class="cal-day-cell${isSel}${isToday}" data-date-key="${key}" data-price="${tInfo.price}" data-avg-rate="${avgRateText}" data-label="${monthIndex + 1}/${day}(${["日","月","火","水","木","金","土"][dow]})">
+            <span class="${numCls}">${day}</span>
+            <span class="cal-price price-${tInfo.tier}">${shortYen}</span>
+          </td>
+        `;
+        dowCursor++;
+      }
+
+      while (dowCursor > 0 && dowCursor < 7) {
+        cellsHtml += `<td class="cal-day-cell empty"></td>`;
+        dowCursor++;
+      }
+      cellsHtml += "</tr>";
+
+      return `
+        <div class="month-box">
+          <h3 class="month-box-title">${monthLabel}</h3>
+          <table class="cal-table">
+            ${weekHeaders}
+            <tbody>${cellsHtml}</tbody>
+          </table>
+        </div>
+      `;
+    }
+
+    function renderTicketTwoMonthCalendar(parkLogs, refDate) {
+      const gridEl = document.getElementById("ticket-two-month-grid");
+      const infoEl = document.getElementById("ticket-picked-info");
+      if (!gridEl || !infoEl) return;
+
+      document.getElementById("btn-ticket-prev2").classList.toggle("active", ticketTwoMonthOffset === -1);
+      document.getElementById("btn-ticket-next2").classList.toggle("active", ticketTwoMonthOffset === 0);
+
+      const base = refDate || new Date();
+      const m1Date = new Date(base.getFullYear(), base.getMonth() + ticketTwoMonthOffset, 1);
+      const m2Date = new Date(base.getFullYear(), base.getMonth() + ticketTwoMonthOffset + 1, 1);
+
+      if (!selectedTicketDateKey) {
+        selectedTicketDateKey = toDateKey(base);
+      }
+
+      gridEl.innerHTML =
+        buildSingleMonthHtml(m1Date.getFullYear(), m1Date.getMonth(), base, parkLogs) +
+        buildSingleMonthHtml(m2Date.getFullYear(), m2Date.getMonth(), base, parkLogs);
+
+      const pickedCell = gridEl.querySelector(`.cal-day-cell[data-date-key="${selectedTicketDateKey}"]`);
+      if (pickedCell) {
+        const lbl = pickedCell.dataset.label;
+        const priceNum = Number(pickedCell.dataset.price || 0);
+        const rateTxt = pickedCell.dataset.avgRate || "未集計";
+        const parkName = currentPark === "land" ? "ランド" : "シー";
+        infoEl.innerHTML = `📅 <strong>${lbl}</strong> ／ 1デー目安：<strong>¥${priceNum.toLocaleString()}</strong> ／ ${parkName}ログ平均混雑率：<strong>${rateTxt}</strong>`;
+      } else {
+        infoEl.textContent = "表示中の2か月カレンダーから日付をタップすると詳細が表示されます。";
+      }
+
+      gridEl.querySelectorAll(".cal-day-cell[data-date-key]").forEach(td => {
+        td.addEventListener("click", () => {
+          selectedTicketDateKey = td.dataset.dateKey;
+          renderTicketTwoMonthCalendar(parkLogs, refDate);
+        });
+      });
+    }
 
     function getTimeOfDayStyle(d) {
       const minutes = d.getHours() * 60 + d.getMinutes();
@@ -1354,6 +1641,8 @@
           scales
         }
       });
+
+      renderTicketTwoMonthCalendar(parkLogs, latestDate);
     }
 
     function renderAreaFilterButtons(containerId, itemsWithArea, activeArea, onSelect) {
@@ -1505,12 +1794,66 @@
       }
       document.getElementById("park-hot-list").textContent = computeHotWaits(attrs);
 
-      // 上段：注目アトラクションの待ち時間変動グラフ（3h/6h/9h/過去24h/過去3日/過去1週間）
+      const featured = getFeaturedList(currentPark, parkLogs);
+
+      const allWithArea = attrs.map(a => {
+        const name = a.attraction_name || "";
+        const isNormal = a.status === "normal" && typeof a.wait_minutes === "number";
+        return {
+          name,
+          area: getAreaName(currentPark, name),
+          isNormal,
+          wait: isNormal ? a.wait_minutes : null
+        };
+      });
+
+      if (selectedMainArea !== "ALL" && !allWithArea.some(x => x.area === selectedMainArea)) {
+        selectedMainArea = "ALL";
+      }
+      renderAreaFilterButtons("park-area-filters", allWithArea, selectedMainArea, (area) => {
+        selectedMainArea = area;
+        renderParkMode(parkLogs);
+      });
+
+      const targetRows = selectedMainArea === "ALL"
+        ? featured.map(name => allWithArea.find(x => x.name === name) || {
+            name,
+            area: getAreaName(currentPark, name),
+            isNormal: false,
+            wait: null
+          })
+        : allWithArea.filter(x => x.area === selectedMainArea);
+
+      const tableRows = targetRows.map(item => {
+        let badge = `<span class="wait-tag off">非稼働</span>`;
+        if (item.isNormal && item.wait !== null) {
+          const cls = item.wait <= 20 ? "wait-tag short" : "wait-tag";
+          badge = `<span class="${cls}">${item.wait}分</span>`;
+        }
+        return `
+          <tr>
+            <td>
+              <div style="font-weight:800;">${item.name}</div>
+              <span class="area-sub-badge">${item.area}</span>
+            </td>
+            <td style="text-align:right;">${badge}</td>
+          </tr>
+        `;
+      }).join("");
+
+      document.getElementById("park-featured-table-wrap").innerHTML = `
+        <table class="compact-table">
+          <thead>
+            <tr><th>アトラクション / エリア</th><th style="text-align:right;">現在</th></tr>
+          </thead>
+          <tbody>${tableRows}</tbody>
+        </table>
+      `;
+
       const rangeLabel = getRangeLabel(currentRangeHours);
       document.getElementById("park-trend-heading").textContent =
         `📈 注目アトラクションの待ち時間変動（${rangeLabel}）`;
 
-      const featured = getFeaturedList(currentPark, parkLogs);
       const refDate = parseDateSafe(latest?.fetched_at) || new Date();
       const endSlot = floorTo30Min(refDate);
       const startSlot = new Date(endSlot.getTime() - currentRangeHours * 60 * 60 * 1000);
@@ -1585,60 +1928,6 @@
           }
         }
       });
-
-      const allWithArea = attrs.map(a => {
-        const name = a.attraction_name || "";
-        const isNormal = a.status === "normal" && typeof a.wait_minutes === "number";
-        return {
-          name,
-          area: getAreaName(currentPark, name),
-          isNormal,
-          wait: isNormal ? a.wait_minutes : null
-        };
-      });
-
-      if (selectedMainArea !== "ALL" && !allWithArea.some(x => x.area === selectedMainArea)) {
-        selectedMainArea = "ALL";
-      }
-      renderAreaFilterButtons("park-area-filters", allWithArea, selectedMainArea, (area) => {
-        selectedMainArea = area;
-        renderParkMode(parkLogs);
-      });
-
-      const targetRows = selectedMainArea === "ALL"
-        ? featured.map(name => allWithArea.find(x => x.name === name) || {
-            name,
-            area: getAreaName(currentPark, name),
-            isNormal: false,
-            wait: null
-          })
-        : allWithArea.filter(x => x.area === selectedMainArea);
-
-      const tableRows = targetRows.map(item => {
-        let badge = `<span class="wait-tag off">非稼働</span>`;
-        if (item.isNormal && item.wait !== null) {
-          const cls = item.wait <= 20 ? "wait-tag short" : "wait-tag";
-          badge = `<span class="${cls}">${item.wait}分</span>`;
-        }
-        return `
-          <tr>
-            <td>
-              <div style="font-weight:800;">${item.name}</div>
-              <span class="area-sub-badge">${item.area}</span>
-            </td>
-            <td style="text-align:right;">${badge}</td>
-          </tr>
-        `;
-      }).join("");
-
-      document.getElementById("park-featured-table-wrap").innerHTML = `
-        <table class="compact-table">
-          <thead>
-            <tr><th>アトラクション / エリア</th><th style="text-align:right;">現在</th></tr>
-          </thead>
-          <tbody>${tableRows}</tbody>
-        </table>
-      `;
     }
 
     function renderAll() {
@@ -1661,6 +1950,7 @@
         metaSmallEl.textContent = "データ数: 0件";
         noticeEl.style.display = "block";
         noticeEl.textContent = "このパークのデータがまだありません。";
+        renderTicketTwoMonthCalendar([], new Date());
         return;
       }
 
@@ -1737,6 +2027,15 @@
         });
       });
 
+      document.getElementById("btn-ticket-prev2").addEventListener("click", () => {
+        ticketTwoMonthOffset = -1;
+        renderAll();
+      });
+      document.getElementById("btn-ticket-next2").addEventListener("click", () => {
+        ticketTwoMonthOffset = 0;
+        renderAll();
+      });
+
       document.getElementById("btn-short-20").addEventListener("click", () => {
         showingShort20List = true;
         renderAll();
@@ -1768,6 +2067,7 @@
         const noticeEl = document.getElementById("status-notice");
         noticeEl.style.display = "block";
         noticeEl.textContent = `JSONの読み込みに失敗しました（${err.message}）。`;
+        renderTicketTwoMonthCalendar([], new Date());
       }
     }
 
