@@ -20,10 +20,11 @@
       --pop-pink: #ec4899;
       --pop-mint: #0d9488;
       --pop-purple: #7c3aed;
+      --pop-coral: #f43f5e;
       --soft-sky: #e0f2fe;
       --soft-mint: #ccfbf1;
       --soft-amber: #fef3c7;
-      --soft-pink: #fce7f3;
+      --soft-rose: #ffe4e6;
       --shadow: 0 6px 18px rgba(2, 132, 199, 0.1);
       --font-pop: "Zen Maru Gothic", "M PLUS Rounded 1c", "Hiragino Maru Gothic ProN", sans-serif;
     }
@@ -32,7 +33,7 @@
 
     body {
       margin: 0;
-      padding: 96px 10px 28px;
+      padding: 98px 10px 28px;
       font-family: var(--font-pop);
       background: var(--sky-grad);
       background-attachment: fixed;
@@ -88,8 +89,8 @@
       gap: 4px;
       font-size: 11px;
       font-weight: 800;
-      background: rgba(255, 255, 255, 0.2);
-      padding: 2px 8px;
+      background: rgba(255, 255, 255, 0.22);
+      padding: 2px 9px;
       border-radius: 999px;
     }
     .device-switch {
@@ -269,7 +270,7 @@
       color: #ffffff;
     }
 
-    /* 目安コメント＆シェアボックス（これから行く人向け） */
+    /* 目安コメント＆シェアボックス */
     .advice-card {
       background: linear-gradient(135deg, #fff1f2 0%, #f0f9ff 100%);
       border: 1.5px solid #fbcfe8;
@@ -290,6 +291,25 @@
       color: var(--text);
       font-weight: 700;
       margin: 0 0 8px;
+    }
+    .mini-chip-row {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 6px;
+      margin-bottom: 8px;
+    }
+    .mini-chip {
+      background: rgba(255, 255, 255, 0.9);
+      border: 1px solid #e2e8f0;
+      border-radius: 11px;
+      padding: 6px 8px;
+      font-size: 10.5px;
+      font-weight: 800;
+    }
+    .mini-chip span {
+      display: block;
+      color: var(--muted);
+      font-size: 9.5px;
     }
     .share-row {
       display: flex;
@@ -375,7 +395,7 @@
       margin-top: 2px;
     }
 
-    /* 園内：いま穴場ピックアップ */
+    /* 園内：穴場＆いま待ち長めミニカード */
     .anaba-card {
       background: linear-gradient(135deg, #f0fdfa 0%, #e0f2fe 100%);
       border: 1.5px solid #5eead4;
@@ -403,7 +423,7 @@
       gap: 5px;
     }
     .anaba-item {
-      background: rgba(255, 255, 255, 0.88);
+      background: rgba(255, 255, 255, 0.9);
       border: 1px solid #99f6e4;
       border-radius: 12px;
       padding: 6px 9px;
@@ -421,6 +441,26 @@
       font-size: 10px;
       font-weight: 700;
       color: #0f766e;
+    }
+
+    .hot-box {
+      margin-top: 8px;
+      background: #fff1f2;
+      border: 1px solid #fecdd3;
+      border-radius: 12px;
+      padding: 7px 9px;
+    }
+    .hot-title {
+      font-size: 10.5px;
+      font-weight: 900;
+      color: #be123c;
+      margin-bottom: 4px;
+    }
+    .hot-list-line {
+      font-size: 10.5px;
+      font-weight: 800;
+      color: #881337;
+      line-height: 1.45;
     }
 
     /* エリア絞り込みピル */
@@ -535,7 +575,7 @@
     <div class="fixed-header-inner">
       <div class="header-left">
         <h1 class="header-title">ディズニーリゾートを120％楽しもう！</h1>
-        <div id="today-hours" class="header-hours-inline">🕘 本日の開園時間：9:00〜21:00</div>
+        <div id="today-hours" class="header-hours-inline">🕘 12/10(木) 開園時間：9:00〜21:00</div>
       </div>
       <div class="device-switch" role="group" aria-label="表示サイズ切替">
         <button id="btn-dev-mobile" class="device-btn active" type="button">📱 スマホ</button>
@@ -568,10 +608,19 @@
 
     <!-- これから行く人向け -->
     <section id="view-plan">
-      <!-- 行く日選びの目安コメント＆シェア文 -->
       <div class="advice-card">
         <h2 class="advice-title">💡 行く日・時間帯選びの目安コメント</h2>
         <p id="plan-advice-text" class="advice-text">データを集計中です...</p>
+        <div class="mini-chip-row">
+          <div class="mini-chip">
+            <span>🌿 比較的狙い目な時間帯</span>
+            <strong id="plan-calm-slot">-</strong>
+          </div>
+          <div class="mini-chip">
+            <span>🔥 混みやすいピーク時間帯</span>
+            <strong id="plan-peak-slot">-</strong>
+          </div>
+        </div>
         <div class="share-row">
           <button id="btn-copy-share" class="share-copy-btn" type="button">📋 X / LINE用シェア文をコピー</button>
           <span id="share-copy-status" class="share-status"></span>
@@ -631,13 +680,17 @@
 
       <!-- 園内メイン -->
       <div id="park-main-content">
-        <!-- いま穴場ピックアップ -->
+        <!-- いま穴場ピックアップ＆待ち時間長めTOP3 -->
         <div class="anaba-card">
           <div class="anaba-head">
             <h2 class="anaba-title">🎯 いま狙い目の穴場ピックアップ</h2>
             <span style="font-size: 10px; font-weight: 800; color: #0f766e;">普段より空いてる順</span>
           </div>
           <div id="park-anaba-list" class="anaba-list"></div>
+          <div class="hot-box">
+            <div class="hot-title">🔥 いま待ち時間が長めの施設（後回し・パス検討目安）</div>
+            <div id="park-hot-list" class="hot-list-line">-</div>
+          </div>
         </div>
 
         <!-- 上段：注目アトラクションの直近待ち時間変動グラフ -->
@@ -673,7 +726,8 @@
   <script>
     const DATA_URL = "./data/wait_time_logs.json";
 
-    const CONGESTION_COEFFICIENT = 0.024;
+    // 昨日・今日の昼間平均が約50〜55%前後になる係数
+    const CONGESTION_COEFFICIENT = 0.048;
     const START_FILTER_TS = new Date("2026-12-09T09:00:00+09:00").getTime();
 
     const DEFAULT_OPENING_HOURS = {
@@ -681,7 +735,6 @@
       sea: "9:00〜21:00"
     };
 
-    // アトラクション別のエリア対応表
     const ATTRACTION_AREA_MAP = {
       land: {
         "カリブの海賊": "アドベンチャー",
@@ -808,9 +861,7 @@
     let parkChartInstance = null;
 
     function detectInitialDeviceMode() {
-      const isTouch = ("ontouchstart" in window) || (navigator.maxTouchPoints > 0);
-      const isSmallScreen = window.innerWidth <= 768;
-      return (isSmallScreen || isTouch) ? "mobile" : "mobile";
+      return "mobile";
     }
 
     function applyDeviceMode(mode) {
@@ -824,6 +875,13 @@
       if (!isoStr) return null;
       const d = new Date(isoStr);
       return Number.isNaN(d.getTime()) ? null : d;
+    }
+
+    function formatDateWithWeekday(d) {
+      const mm = d.getMonth() + 1;
+      const dd = d.getDate();
+      const w = ["日", "月", "火", "水", "木", "金", "土"][d.getDay()];
+      return `${mm}/${dd}(${w})`;
     }
 
     function getAreaName(park, attractionName) {
@@ -841,8 +899,9 @@
         }
       }
       if (normalCount === 0) return 0;
-      const countFactor = 0.85 + Math.min(normalCount, 30) * 0.005;
-      return Number((totalWait * CONGESTION_COEFFICIENT * countFactor).toFixed(1));
+      const countFactor = 0.9 + Math.min(normalCount, 30) * 0.008;
+      const raw = totalWait * CONGESTION_COEFFICIENT * countFactor;
+      return Number(Math.min(100, raw).toFixed(1));
     }
 
     function getAttractionWaitZero(snap, name) {
@@ -855,12 +914,18 @@
     }
 
     function getTodayOpeningHoursText(park, parkLogs) {
-      if (Array.isArray(parkLogs) && parkLogs.length > 0) {
-        const latest = parkLogs[parkLogs.length - 1];
-        if (latest.opening_hours) return String(latest.opening_hours);
-        if (latest.operating_hours) return String(latest.operating_hours);
-      }
-      return DEFAULT_OPENING_HOURS[park] || "9:00〜21:00";
+      const baseHours = (() => {
+        if (Array.isArray(parkLogs) && parkLogs.length > 0) {
+          const latest = parkLogs[parkLogs.length - 1];
+          if (latest.opening_hours) return String(latest.opening_hours);
+          if (latest.operating_hours) return String(latest.operating_hours);
+        }
+        return DEFAULT_OPENING_HOURS[park] || "9:00〜21:00";
+      })();
+
+      const latest = Array.isArray(parkLogs) && parkLogs.length > 0 ? parkLogs[parkLogs.length - 1] : null;
+      const refDate = parseDateSafe(latest?.fetched_at) || new Date();
+      return `${formatDateWithWeekday(refDate)} 開園時間：${baseHours}`;
     }
 
     function getFeaturedList(park, parkLogs) {
@@ -962,13 +1027,14 @@
       return { labels, congestionSeries, attractionSeries };
     }
 
-    // 行く日選びの目安コメント＆シェア文を生成
     function updatePlanAdviceAndShare(parkLogs, filteredLogs, periodLabel) {
       const parkTitle = currentPark === "land" ? "東京ディズニーランド" : "東京ディズニーシー";
       const activeSnaps = filteredLogs.filter(s => calcCongestionRate(s) > 0);
 
       let adviceHtml = "";
       let shareSummary = "";
+      let calmText = "19〜20時台";
+      let peakText = "11〜15時台";
 
       if (activeSnaps.length === 0) {
         adviceHtml = `${parkTitle}の選択期間内は、現在稼働中ログがまだ少ないためグラフの推移を確認しながら予定を立ててみてください。`;
@@ -978,7 +1044,6 @@
         const avgRate = (rates.reduce((a, b) => a + b, 0) / rates.length).toFixed(1);
         const maxRate = Math.max(...rates).toFixed(1);
 
-        // 時間帯別の平均混雑率を出して狙い目時間・ピーク時間を特定
         const hourMap = new Map();
         for (const s of activeSnaps) {
           const d = parseDateSafe(s.fetched_at);
@@ -989,29 +1054,28 @@
           hourMap.get(h).push(calcCongestionRate(s));
         }
 
-        let calmHourText = "19〜20時台";
-        let peakHourText = "11〜15時台";
         if (hourMap.size >= 2) {
           const hourAvgs = [...hourMap.entries()].map(([h, arr]) => ({
             h,
             avg: arr.reduce((a, b) => a + b, 0) / arr.length
           }));
           hourAvgs.sort((a, b) => a.avg - b.avg);
-          calmHourText = `${hourAvgs[0].h}時台（平均${hourAvgs[0].avg.toFixed(1)}%）`;
+          calmText = `${hourAvgs[0].h}時台（平均${hourAvgs[0].avg.toFixed(1)}%）`;
           const top = hourAvgs[hourAvgs.length - 1];
-          peakHourText = `${top.h}時台（平均${top.avg.toFixed(1)}%）`;
+          peakText = `${top.h}時台（平均${top.avg.toFixed(1)}%）`;
         }
 
         let levelComment = "比較的回りやすい水準";
-        if (Number(avgRate) >= 40) levelComment = "しっかり混雑する水準（朝イチやプライオリティパス活用がおすすめ）";
-        else if (Number(avgRate) >= 30) levelComment = "標準〜やや混雑の水準（昼ピークを避けると快適）";
+        if (Number(avgRate) >= 65) levelComment = "かなり混雑する水準（早めの来園やパス活用がおすすめ）";
+        else if (Number(avgRate) >= 48) levelComment = "クリスマスシーズンらしいにぎわい水準（昼ピークを避けると快適）";
 
-        adviceHtml = `直近（${periodLabel}）の${parkTitle}は平均混雑率 <strong>${avgRate}%</strong>（ピーク <strong>${maxRate}%</strong>）で、${levelComment}です。狙い目は <strong>${calmHourText}</strong>、混みやすいのは <strong>${peakHourText}</strong> です！`;
-
-        shareSummary = `【${parkTitle} 混雑目安】直近(${periodLabel})の平均混雑率は${avgRate}%！狙い目は${calmHourText}、ピークは${peakHourText}✨ #ディズニー混雑 #TDR ${window.location.href}`;
+        adviceHtml = `直近（${periodLabel}）の${parkTitle}は平均混雑率 <strong>${avgRate}%</strong>（最大 <strong>${maxRate}%</strong>）で、${levelComment}です。`;
+        shareSummary = `【${parkTitle} 混雑目安】直近(${periodLabel})の平均混雑率は${avgRate}%（最大${maxRate}%）！狙い目は${calmText}、ピークは${peakText}✨ #ディズニー混雑 #TDR ${window.location.href}`;
       }
 
       document.getElementById("plan-advice-text").innerHTML = adviceHtml;
+      document.getElementById("plan-calm-slot").textContent = calmText;
+      document.getElementById("plan-peak-slot").textContent = peakText;
       latestShareText = shareSummary;
     }
 
@@ -1166,7 +1230,6 @@
       }
     }
 
-    // 過去ログの平均待ち時間と比較して「いま狙い目の穴場」を算出
     function computeAnabaPicks(parkLogs, latestAttrs) {
       const histMap = new Map();
       for (const snap of parkLogs) {
@@ -1188,7 +1251,7 @@
         const name = a.attraction_name || "";
         const hist = histMap.get(name);
         const avg = hist && hist.count > 0 ? hist.sum / hist.count : a.wait_minutes;
-        const diff = avg - a.wait_minutes; // プラスなら普段より空いている
+        const diff = avg - a.wait_minutes;
         candidates.push({
           name,
           area: getAreaName(currentPark, name),
@@ -1198,9 +1261,17 @@
         });
       }
 
-      // 普段より空いている度合い優先、同率なら待ち時間が短い順
       candidates.sort((a, b) => (b.diff - a.diff) || (a.wait - b.wait));
       return candidates.slice(0, 3);
+    }
+
+    function computeHotWaits(latestAttrs) {
+      const list = latestAttrs
+        .filter(a => a.status === "normal" && typeof a.wait_minutes === "number")
+        .sort((a, b) => b.wait_minutes - a.wait_minutes)
+        .slice(0, 3);
+      if (list.length === 0) return "現在稼働中の待ち時間データはありません。";
+      return list.map(a => `${a.attraction_name}（${a.wait_minutes}分）`).join(" / ");
     }
 
     function renderParkMode(parkLogs) {
@@ -1221,7 +1292,6 @@
       document.getElementById("park-non-normal-count").textContent = `${nonNormalCount}施設`;
       document.getElementById("park-short-20-count").textContent = `${short20List.length}施設`;
 
-      // 20分以下一覧パネル（エリア別絞り込み対応）
       if (selectedShortArea !== "ALL" && !short20List.some(x => x.area === selectedShortArea)) {
         selectedShortArea = "ALL";
       }
@@ -1260,7 +1330,6 @@
       document.getElementById("short-20-panel").classList.toggle("hidden", !showingShort20List);
       document.getElementById("park-main-content").classList.toggle("hidden", showingShort20List);
 
-      // いま穴場ピックアップ描画
       const anabaContainer = document.getElementById("park-anaba-list");
       const anabaPicks = computeAnabaPicks(parkLogs, attrs);
       if (anabaPicks.length === 0) {
@@ -1282,8 +1351,8 @@
           `;
         }).join("");
       }
+      document.getElementById("park-hot-list").textContent = computeHotWaits(attrs);
 
-      // 上段：注目アトラクションの直近待ち時間変動グラフ
       const featured = getFeaturedList(currentPark, parkLogs);
       const refDate = parseDateSafe(latest?.fetched_at) || new Date();
       const endSlot = floorTo30Min(refDate);
@@ -1352,7 +1421,6 @@
         }
       });
 
-      // 下段：エリア別絞り込み対応の現在待ち時間一覧（全施設を対象にエリア絞込可、全エリア時は注目施設優先）
       const allWithArea = attrs.map(a => {
         const name = a.attraction_name || "";
         const isNormal = a.status === "normal" && typeof a.wait_minutes === "number";
@@ -1360,8 +1428,7 @@
           name,
           area: getAreaName(currentPark, name),
           isNormal,
-          wait: isNormal ? a.wait_minutes : null,
-          isFeatured: featured.includes(name)
+          wait: isNormal ? a.wait_minutes : null
         };
       });
 
@@ -1423,7 +1490,7 @@
       const metaSmallEl = document.getElementById("log-meta-small");
       const hoursEl = document.getElementById("today-hours");
 
-      hoursEl.textContent = `🕘 本日の開園時間：${getTodayOpeningHoursText(currentPark, parkLogs)}`;
+      hoursEl.textContent = `🕘 ${getTodayOpeningHoursText(currentPark, parkLogs)}`;
 
       if (!parkLogs.length) {
         metaSmallEl.textContent = "データ数: 0件";
