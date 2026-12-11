@@ -1,4 +1,4 @@
-name: Check Ticket Fetch
+name: check Ticket Fetch
 
 on:
   workflow_dispatch:
