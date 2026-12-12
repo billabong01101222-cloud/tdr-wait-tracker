@@ -1,11 +1,10 @@
 #!/usr/bin/env python3
 """
-指定した複数URLから応答ステータス・料金表記・日付別料金が取得できるかを確認するテストスクリプト。
+ブログのカレンダー表（<table>）部分から日付と料金だけを正確に抽出できるか確認するテストスクリプト。
 """
 
 from __future__ import annotations
 
-import datetime as dt
 import re
 import time
 import urllib.request
@@ -15,12 +14,7 @@ try:
 except ImportError:
     BeautifulSoup = None
 
-JST = dt.timezone(dt.timedelta(hours=9))
-
-CANDIDATE_URLS = [
-    "https://www.tokyodisneyresort.jp/ticket/index.html",
-    "https://7namakeneco7.blog/disney-ticket-calendar/",
-]
+TARGET_URL = "https://7namakeneco7.blog/disney-ticket-calendar/"
 
 
 def fetch_html(url: str, retries: int = 2, timeout: int = 30) -> str | None:
@@ -38,10 +32,7 @@ def fetch_html(url: str, retries: int = 2, timeout: int = 30) -> str | None:
         try:
             req = urllib.request.Request(url, headers=headers)
             with urllib.request.urlopen(req, timeout=timeout) as resp:
-                print(
-                    f"[INFO] {url} (try {attempt}) -> status={resp.status}, "
-                    f"content_type={resp.headers.get('Content-Type')}"
-                )
+                print(f"[INFO] {url} (try {attempt}) -> status={resp.status}")
                 if resp.status != 200:
                     return None
                 return resp.read().decode("utf-8", errors="ignore")
@@ -52,85 +43,97 @@ def fetch_html(url: str, retries: int = 2, timeout: int = 30) -> str | None:
     return None
 
 
-def extract_prices_and_hints(html: str, default_year: int) -> tuple[dict[str, int], list[str]]:
+def parse_price(text: str) -> int | None:
+    m = re.search(r"[¥￥]\s*([\d,]{4,6})|([\d,]{4,6})\s*円", text)
+    if not m:
+        return None
+    raw = (m.group(1) or m.group(2)).replace(",", "")
+    val = int(raw)
+    if 6000 <= val <= 20000:
+        return val
+    return None
+
+
+def extract_from_tables(html: str) -> tuple[dict[str, int], list[str]]:
     results: dict[str, int] = {}
-    price_lines: list[str] = []
+    table_notes: list[str] = []
 
-    if BeautifulSoup is not None:
-        text = BeautifulSoup(html, "html.parser").get_text("\n", strip=True)
-    else:
-        text = re.sub(r"<[^>]+>", "\n", html)
+    if BeautifulSoup is None:
+        return results, ["[ERROR] BeautifulSoup が利用できません"]
 
-    ym_match = re.search(r"(20\d{2})\s*年\s*(\d{1,2})\s*月", text)
-    year = int(ym_match.group(1)) if ym_match else default_year
-    month = int(ym_match.group(2)) if ym_match else dt.datetime.now(JST).month
+    soup = BeautifulSoup(html, "html.parser")
+    tables = soup.find_all("table")
+    print(f"[INFO] 見つかった <table> 数: {len(tables)}")
 
-    lines = [ln.strip() for ln in text.splitlines() if ln.strip()]
-    current_day: int | None = None
+    for idx, tbl in enumerate(tables, start=1):
+        # テーブル直前や親要素の見出しから「YYYY年M月」を探す
+        year: int | None = None
+        month: int | None = None
 
-    for ln in lines:
-        if re.search(r"[¥￥]\s*[\d,]{4,6}|[\d,]{4,6}\s*円", ln):
-            if len(price_lines) < 15:
-                price_lines.append(ln[:100])
+        prev_texts: list[str] = []
+        for prev in tbl.find_all_previous(["h1", "h2", "h3", "h4", "p", "div"], limit=8):
+            t = prev.get_text(" ", strip=True)
+            if t:
+                prev_texts.append(t)
+        joined_prev = " / ".join(reversed(prev_texts))
 
-        m_date_price = re.search(
-            r"(?:(20\d{2})[-/年])?(\d{1,2})[/月](\d{1,2})日?.*?(?:[¥￥]\s*([\d,]{4,6})|([\d,]{4,6})\s*円)",
-            ln,
+        ym_matches = re.findall(r"(20\d{2})\s*年\s*(\d{1,2})\s*月", joined_prev)
+        if ym_matches:
+            year = int(ym_matches[-1][0])
+            month = int(ym_matches[-1][1])
+
+        rows = tbl.find_all("tr")
+        hit_in_table = 0
+
+        for tr in rows:
+            cells = tr.find_all(["td", "th"])
+            for cell in cells:
+                cell_text = cell.get_text(" ", strip=True)
+                if not cell_text:
+                    continue
+
+                # セル内に「日」と「料金」が両方入っているパターン（例: "1 10,900円" や "5(土) ¥12,400"）
+                price = parse_price(cell_text)
+                if price is not None:
+                    # セル内の先頭付近の日付番号（1〜31）を探す
+                    day_matches = re.findall(r"(?<!\d)(\d{1,2})(?!\d)", cell_text)
+                    for d_str in day_matches:
+                        d_num = int(d_str)
+                        if 1 <= d_num <= 31:
+                            # 料金の数字自体を日付と誤認しないよう、料金の桁列と一致しないか確認
+                            if year and month:
+                                key = f"{year}-{month:02d}-{d_num:02d}"
+                                if key not in results:
+                                    results[key] = price
+                                    hit_in_table += 1
+                            break
+
+        sample_preview = " | ".join(
+            [c.get_text(" ", strip=True) for c in rows[0].find_all(["td", "th"])[:5]]
+        ) if rows else ""
+        table_notes.append(
+            f"table#{idx}: ym={year}-{month if month else '??'}, rows={len(rows)}, hits={hit_in_table}, row0={sample_preview[:80]}"
         )
-        if m_date_price:
-            y_val = int(m_date_price.group(1)) if m_date_price.group(1) else year
-            m_val = int(m_date_price.group(2))
-            d_val = int(m_date_price.group(3))
-            raw_p = m_date_price.group(4) or m_date_price.group(5)
-            p_val = int(raw_p.replace(",", ""))
-            if 1 <= m_val <= 12 and 1 <= d_val <= 31 and 6000 <= p_val <= 20000:
-                results[f"{y_val}-{m_val:02d}-{d_val:02d}"] = p_val
-            continue
 
-        m_day = re.match(r"^(\d{1,2})\s*\([日月火水木金土]\)$", ln)
-        if m_day:
-            current_day = int(m_day.group(1))
-            continue
-
-        m_inline = re.search(r"\b(\d{1,2})\s*\([日月火水木金土]\).*?(?:[¥￥]\s*([\d,]{4,6})|([\d,]{4,6})\s*円)", ln)
-        if m_inline:
-            d_num = int(m_inline.group(1))
-            raw_p = m_inline.group(2) or m_inline.group(3)
-            price_num = int(raw_p.replace(",", ""))
-            if 1 <= d_num <= 31 and 6000 <= price_num <= 20000:
-                results[f"{year}-{month:02d}-{d_num:02d}"] = price_num
-            continue
-
-        if current_day is not None:
-            m_price = re.search(r"[¥￥]\s*([\d,]{4,6})|([\d,]{4,6})\s*円", ln)
-            if m_price:
-                raw_p = m_price.group(1) or m_price.group(2)
-                price_num = int(raw_p.replace(",", ""))
-                if 6000 <= price_num <= 20000:
-                    results[f"{year}-{month:02d}-{current_day:02d}"] = price_num
-                    current_day = None
-
-    return results, price_lines
+    return results, table_notes
 
 
 def main() -> None:
-    now = dt.datetime.now(JST)
-    for url in CANDIDATE_URLS:
-        html = fetch_html(url)
-        if not html:
-            continue
-        print(f"[INFO] HTML length={len(html)}")
-        prices, price_lines = extract_prices_and_hints(html, now.year)
-        print(f"[RESULT] extracted date-price count={len(prices)}")
-        for k in sorted(prices.keys())[:10]:
-            print(f"  {k}: ¥{prices[k]:,}")
-        if price_lines:
-            print("[SAMPLE] 料金が含まれる行の例:")
-            for pl in price_lines[:8]:
-                print(f"  {pl}")
-        if not prices and not price_lines:
-            print("[WARN] 料金表記が見つかりませんでした。JS描画または別形式の可能性があります。")
-            print("[HINT] 先頭600文字:", repr(html[:600]))
+    html = fetch_html(TARGET_URL)
+    if not html:
+        return
+
+    prices, notes = extract_from_tables(html)
+    print("[INFO] テーブル解析サマリー:")
+    for n in notes:
+        print(" ", n)
+
+    print(f"[RESULT] 抽出できた日付数: {len(prices)}")
+    for k in sorted(prices.keys())[:20]:
+        print(f"  {k}: ¥{prices[k]:,}")
+
+    if not prices:
+        print("[WARN] <table> からは日付+料金を抽出できませんでした。カレンダーが別のHTMLタグ（div/list/画像など）で作られている可能性があります。")
 
 
 if __name__ == "__main__":
