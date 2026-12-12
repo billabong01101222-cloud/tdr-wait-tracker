@@ -834,11 +834,11 @@
           </div>
         </div>
         <div id="ticket-picked-info" class="ticket-picked-banner">
-          日付をタップすると1デーパスポートの目安料金と混雑率が表示されます。
+          日付をタップすると1デーパスポートの料金と混雑率が表示されます。
         </div>
         <div id="ticket-two-month-grid" class="two-month-grid"></div>
         <div style="margin-top: 6px; font-size: 10px; color: var(--muted); font-weight: 700;">
-          ※1デーパスポート大人料金は `./data/ticket_prices.json` のデータをもとに表示しています（未登録日は「-」表示）。
+          ※1デーパスポート大人料金は ./data/ticket_prices.json のデータをもとに表示しています（未登録日は「-」表示）。
         </div>
       </div>
     </section>
@@ -909,7 +909,7 @@
     </section>
 
     <footer class="footer-note">
-      ※混雑率・待ち時間・チケット代・開園時間は収集ログおよび ./data/ticket_prices.json 等を用いた値です。実際の運営状況・公式価格と異なる場合があります。
+      ※混雑率・待ち時間・チケット代目安・開園時間は収集ログおよび独自係数・./data/ticket_prices.jsonを用いた値です。実際の運営状況・公式価格と異なる場合があります。
     </footer>
   </div>
 
@@ -1053,12 +1053,6 @@
     let planChartInstance = null;
     let parkChartInstance = null;
 
-    function parseDateSafe(val) {
-      if (!val) return null;
-      const d = new Date(val);
-      return Number.isNaN(d.getTime()) ? null : d;
-    }
-
     function toDateKey(d) {
       const y = d.getFullYear();
       const m = String(d.getMonth() + 1).padStart(2, "0");
@@ -1066,34 +1060,23 @@
       return `${y}-${m}-${day}`;
     }
 
-    function formatYen(amount) {
-      if (typeof amount !== "number" || Number.isNaN(amount)) return "-";
-      return `¥${amount.toLocaleString("ja-JP")}`;
-    }
-
-    function formatCompactK(amount) {
-      if (typeof amount !== "number" || Number.isNaN(amount)) return "-";
-      const kVal = amount / 1000;
-      const formatted = Number.isInteger(kVal) ? String(kVal) : kVal.toFixed(1).replace(/\.0$/, "");
-      return `¥${formatted}k`;
-    }
-
-    function getPriceTierClass(price) {
-      if (typeof price !== "number" || Number.isNaN(price)) return "price-none";
-      if (price <= 8900) return "price-low";
-      if (price <= 9900) return "price-mid";
-      if (price <= 10900) return "price-high";
-      return "price-peak";
-    }
-
-    function getTicketPriceFromJson(dateKey) {
-      const val = ticketPricesMap[dateKey];
+    function getTicketPriceForDate(d) {
+      const key = toDateKey(d);
+      const val = ticketPricesMap[key];
       return typeof val === "number" && !Number.isNaN(val) ? val : null;
     }
 
-    async function loadTicketPricesJson() {
+    function getPriceTierClass(price) {
+      if (price === null || typeof price !== "number") return "price-none";
+      if (price <= 9400) return "price-low";
+      if (price <= 10900) return "price-mid";
+      if (price <= 11900) return "price-high";
+      return "price-peak";
+    }
+
+    async function loadTicketPrices() {
       try {
-        const res = await fetch(TICKET_PRICES_URL, { cache: "no-store" });
+        const res = await fetch(`${TICKET_PRICES_URL}?t=${Date.now()}`, { cache: "no-store" });
         if (!res.ok) {
           ticketPricesMap = {};
           return;
@@ -1111,65 +1094,29 @@
           ticketPricesMap = {};
         }
       } catch (e) {
-        console.warn("ticket_prices.json の読み込みに失敗しました:", e);
+        console.warn("ticket_prices.json の読み込みに失敗:", e);
         ticketPricesMap = {};
       }
     }
 
-    function calcCongestionRate(snapshot) {
-      const list = Array.isArray(snapshot?.attractions) ? snapshot.attractions : [];
-      let sum = 0;
-      let count = 0;
-      for (const a of list) {
-        if (typeof a.wait_minutes === "number" && a.wait_minutes >= 0) {
-          sum += a.wait_minutes;
-          count += 1;
-        }
-      }
-      if (count === 0) return 0;
-      const avg = sum / count;
-      return Math.min(100, Math.round(avg * CONGESTION_COEFFICIENT * 1000) / 10);
-    }
-
-    function getParkLogs(park) {
-      return allLogs.filter((s) => s.park === park);
-    }
-
-    function updateTicketPickedBanner(parkLogs) {
-      const banner = document.getElementById("ticket-picked-info");
-      if (!banner) return;
-      if (!selectedTicketDateKey) {
-        banner.textContent = "日付をタップすると1デーパスポートの料金と混雑率が表示されます。";
-        return;
-      }
-
-      const price = getTicketPriceFromJson(selectedTicketDateKey);
-      const priceText = price !== null ? formatYen(price) : "未登録";
-
-      const rates = [];
-      for (const s of parkLogs) {
-        const sd = parseDateSafe(s.fetched_at);
-        if (!sd) continue;
-        if (toDateKey(sd) === selectedTicketDateKey) {
-          const r = calcCongestionRate(s);
-          if (r > 0) rates.push(r);
-        }
-      }
-      const avgRateText =
-        rates.length > 0
-          ? `${(rates.reduce((a, b) => a + b, 0) / rates.length).toFixed(1)}%`
-          : "データなし";
-
-      const parkLabel = currentPark === "land" ? "ランド" : "シー";
-      banner.textContent = `📅 ${selectedTicketDateKey} ／ 1デー目安：${priceText} ／ ${parkLabel}平均混雑率：${avgRateText}`;
-    }
-
-    function buildSingleMonthHtml(year, monthIndex, baseDate) {
+    function buildSingleMonthHtml(year, monthIndex, baseDate, parkLogs) {
       const firstDay = new Date(year, monthIndex, 1);
       const lastDay = new Date(year, monthIndex + 1, 0);
       const startDow = firstDay.getDay();
       const daysInMonth = lastDay.getDate();
       const todayKey = toDateKey(baseDate);
+
+      // その日のログ平均混雑率（存在する場合）
+      const dayRateMap = new Map();
+      for (const s of parkLogs) {
+        const sd = parseDateSafe(s.fetched_at);
+        if (!sd) continue;
+        const rate = calcCongestionRate(s);
+        if (rate <= 0) continue;
+        const k = toDateKey(sd);
+        if (!dayRateMap.has(k)) dayRateMap.set(k, []);
+        dayRateMap.get(k).push(rate);
+      }
 
       const monthLabel = `${year}年${monthIndex + 1}月`;
       const weekHeaders = `
@@ -1196,17 +1143,22 @@
         const curDate = new Date(year, monthIndex, day);
         const key = toDateKey(curDate);
         const dow = curDate.getDay();
-        const price = getTicketPriceFromJson(key);
-        const priceLabel = price !== null ? formatCompactK(price) : "-";
-        const priceCls = getPriceTierClass(price);
+        const price = getTicketPriceForDate(curDate);
+        const tier = getPriceTierClass(price);
         const numCls = dow === 0 ? "cal-num sun" : dow === 6 ? "cal-num sat" : "cal-num";
         const isSel = selectedTicketDateKey === key ? " selected" : "";
         const isToday = todayKey === key ? " today-mark" : "";
+        const shortYen = price !== null ? `¥${Math.round(price / 100) / 10}k` : "-";
+
+        const rates = dayRateMap.get(key);
+        const avgRateText = rates && rates.length > 0
+          ? `${(rates.reduce((a, b) => a + b, 0) / rates.length).toFixed(1)}%`
+          : "未集計";
 
         cellsHtml += `
-          <td class="cal-day-cell${isSel}${isToday}" data-date-key="${key}">
+          <td class="cal-day-cell${isSel}${isToday}" data-date-key="${key}" data-price="${price ?? ""}" data-avg-rate="${avgRateText}" data-label="${monthIndex + 1}/${day}(${["日","月","火","水","木","金","土"][dow]})">
             <span class="${numCls}">${day}</span>
-            <span class="cal-price ${priceCls}">${priceLabel}</span>
+            <span class="cal-price ${tier}">${shortYen}</span>
           </td>
         `;
         dowCursor++;
@@ -1229,250 +1181,395 @@
       `;
     }
 
-    function renderTicketTwoMonthCalendar(parkLogs, baseDate) {
-      const grid = document.getElementById("ticket-two-month-grid");
-      if (!grid) return;
+    function renderTicketTwoMonthCalendar(parkLogs, refDate) {
+      const gridEl = document.getElementById("ticket-two-month-grid");
+      const infoEl = document.getElementById("ticket-picked-info");
+      if (!gridEl || !infoEl) return;
 
-      const startMonthDate = new Date(
-        baseDate.getFullYear(),
-        baseDate.getMonth() + ticketTwoMonthOffset,
-        1
-      );
-      const secondMonthDate = new Date(
-        startMonthDate.getFullYear(),
-        startMonthDate.getMonth() + 1,
-        1
-      );
+      document.getElementById("btn-ticket-prev2").classList.toggle("active", ticketTwoMonthOffset === -1);
+      document.getElementById("btn-ticket-next2").classList.toggle("active", ticketTwoMonthOffset === 0);
+
+      const base = refDate || new Date();
+      const m1Date = new Date(base.getFullYear(), base.getMonth() + ticketTwoMonthOffset, 1);
+      const m2Date = new Date(base.getFullYear(), base.getMonth() + ticketTwoMonthOffset + 1, 1);
 
       if (!selectedTicketDateKey) {
-        selectedTicketDateKey = toDateKey(baseDate);
+        selectedTicketDateKey = toDateKey(base);
       }
 
-      grid.innerHTML =
-        buildSingleMonthHtml(startMonthDate.getFullYear(), startMonthDate.getMonth(), baseDate) +
-        buildSingleMonthHtml(secondMonthDate.getFullYear(), secondMonthDate.getMonth(), baseDate);
+      gridEl.innerHTML =
+        buildSingleMonthHtml(m1Date.getFullYear(), m1Date.getMonth(), base, parkLogs) +
+        buildSingleMonthHtml(m2Date.getFullYear(), m2Date.getMonth(), base, parkLogs);
 
-      grid.querySelectorAll(".cal-day-cell[data-date-key]").forEach((td) => {
+      const pickedCell = gridEl.querySelector(`.cal-day-cell[data-date-key="${selectedTicketDateKey}"]`);
+      if (pickedCell) {
+        const lbl = pickedCell.dataset.label;
+        const rawPrice = pickedCell.dataset.price;
+        const priceDisplay = rawPrice !== "" ? `¥${Number(rawPrice).toLocaleString()}` : "未登録";
+        const rateTxt = pickedCell.dataset.avgRate || "未集計";
+        const parkName = currentPark === "land" ? "ランド" : "シー";
+        infoEl.innerHTML = `📅 <strong>${lbl}</strong> ／ 1デー目安：<strong>${priceDisplay}</strong> ／ ${parkName}ログ平均混雑率：<strong>${rateTxt}</strong>`;
+      } else {
+        infoEl.textContent = "表示中の2か月カレンダーから日付をタップすると詳細が表示されます。";
+      }
+
+      gridEl.querySelectorAll(".cal-day-cell[data-date-key]").forEach(td => {
         td.addEventListener("click", () => {
-          selectedTicketDateKey = td.getAttribute("data-date-key");
-          renderTicketTwoMonthCalendar(parkLogs, baseDate);
+          selectedTicketDateKey = td.dataset.dateKey;
+          renderTicketTwoMonthCalendar(parkLogs, refDate);
         });
       });
-
-      updateTicketPickedBanner(parkLogs);
     }
 
-    function renderHeaderAndMeta(parkLogs) {
-      const latest = parkLogs[parkLogs.length - 1] || null;
-      const dtObj = latest ? parseDateSafe(latest.fetched_at) : null;
-      const hoursEl = document.getElementById("today-hours");
-      const metaEl = document.getElementById("log-meta-small");
+    function getTimeOfDayStyle(d) {
+      const minutes = d.getHours() * 60 + d.getMinutes();
+      if (minutes < 12 * 60) {
+        return {
+          zone: "morning",
+          fill: "rgba(14, 165, 233, 0.78)",
+          border: "#0284c7",
+          bgZone: "rgba(224, 242, 254, 0.45)"
+        };
+      }
+      if (minutes < 17 * 60) {
+        return {
+          zone: "day",
+          fill: "rgba(236, 72, 153, 0.78)",
+          border: "#db2777",
+          bgZone: "rgba(254, 243, 199, 0.42)"
+        };
+      }
+      return {
+        zone: "evening",
+        fill: "rgba(124, 58, 237, 0.78)",
+        border: "#6d28d9",
+        bgZone: "rgba(237, 233, 254, 0.48)"
+      };
+    }
 
-      const parkName = currentPark === "land" ? "ランド" : "シー";
-      const opHours = DEFAULT_OPENING_HOURS[currentPark] || "9:00〜21:00";
+    const timeOfDayBandsPlugin = {
+      id: "timeOfDayBands",
+      beforeDatasetsDraw(chart, args, pluginOptions) {
+        const slotDates = pluginOptions?.slotDates;
+        if (!Array.isArray(slotDates) || slotDates.length === 0) return;
 
-      if (dtObj) {
-        const mm = dtObj.getMonth() + 1;
-        const dd = dtObj.getDate();
-        const w = ["日", "月", "火", "水", "木", "金", "土"][dtObj.getDay()];
-        const hh = String(dtObj.getHours()).padStart(2, "0");
-        const min = String(dtObj.getMinutes()).padStart(2, "0");
-        hoursEl.textContent = `🕘 ${mm}/${dd}(${w}) 開園時間：${opHours}`;
-        metaEl.textContent = `最終: ${mm}/${dd} ${hh}:${min} ／ ${parkName}データ数: ${parkLogs.length}件`;
+        const { ctx, chartArea, scales } = chart;
+        const xScale = scales?.x;
+        if (!ctx || !chartArea || !xScale) return;
+
+        ctx.save();
+        let startIdx = 0;
+        let currentZone = getTimeOfDayStyle(slotDates[0]).zone;
+
+        const drawBand = (fromIdx, toIdx, zone) => {
+          const styleObj = getTimeOfDayStyle(slotDates[fromIdx]);
+          const leftCenter = xScale.getPixelForValue(fromIdx);
+          const rightCenter = xScale.getPixelForValue(toIdx);
+          const step = slotDates.length > 1
+            ? Math.abs(xScale.getPixelForValue(1) - xScale.getPixelForValue(0)) / 2
+            : 12;
+          const xStart = Math.max(chartArea.left, leftCenter - step);
+          const xEnd = Math.min(chartArea.right, rightCenter + step);
+          if (xEnd > xStart) {
+            ctx.fillStyle = styleObj.bgZone;
+            ctx.fillRect(xStart, chartArea.top, xEnd - xStart, chartArea.bottom - chartArea.top);
+          }
+        };
+
+        for (let i = 1; i < slotDates.length; i++) {
+          const z = getTimeOfDayStyle(slotDates[i]).zone;
+          if (z !== currentZone) {
+            drawBand(startIdx, i - 1, currentZone);
+            startIdx = i;
+            currentZone = z;
+          }
+        }
+        drawBand(startIdx, slotDates.length - 1, currentZone);
+        ctx.restore();
+      }
+    };
+
+    function detectInitialDeviceMode() {
+      return "mobile";
+    }
+
+    function applyDeviceMode(mode) {
+      deviceMode = mode;
+      document.body.classList.toggle("device-pc", mode === "pc");
+      document.getElementById("btn-dev-mobile").classList.toggle("active", mode === "mobile");
+      document.getElementById("btn-dev-pc").classList.toggle("active", mode === "pc");
+    }
+
+    function parseDateSafe(isoStr) {
+      if (!isoStr) return null;
+      const d = new Date(isoStr);
+      return Number.isNaN(d.getTime()) ? null : d;
+    }
+
+    function formatDateWithWeekday(d) {
+      const mm = d.getMonth() + 1;
+      const dd = d.getDate();
+      const w = ["日", "月", "火", "水", "木", "金", "土"][d.getDay()];
+      return `${mm}/${dd}(${w})`;
+    }
+
+    function getAreaName(park, attractionName) {
+      return (ATTRACTION_AREA_MAP[park] && ATTRACTION_AREA_MAP[park][attractionName]) || "その他";
+    }
+
+    function calcCongestionRate(snap) {
+      if (!snap || !Array.isArray(snap.attractions)) return 0;
+      let totalWait = 0;
+      let normalCount = 0;
+      for (const a of snap.attractions) {
+        if (a.status === "normal" && typeof a.wait_minutes === "number") {
+          totalWait += a.wait_minutes;
+          normalCount += 1;
+        }
+      }
+      if (normalCount === 0) return 0;
+      const countFactor = 0.9 + Math.min(normalCount, 30) * 0.008;
+      const raw = totalWait * CONGESTION_COEFFICIENT * countFactor;
+      return Number(Math.min(100, raw).toFixed(1));
+    }
+
+    function getAttractionWaitZero(snap, name) {
+      if (!snap || !Array.isArray(snap.attractions)) return 0;
+      const found = snap.attractions.find(a => a.attraction_name === name);
+      if (!found || found.status !== "normal" || typeof found.wait_minutes !== "number") {
+        return 0;
+      }
+      return found.wait_minutes;
+    }
+
+    function getTodayOpeningHoursText(park, parkLogs) {
+      const baseHours = (() => {
+        if (Array.isArray(parkLogs) && parkLogs.length > 0) {
+          const latest = parkLogs[parkLogs.length - 1];
+          if (latest.opening_hours) return String(latest.opening_hours);
+          if (latest.operating_hours) return String(latest.operating_hours);
+        }
+        return DEFAULT_OPENING_HOURS[park] || "9:00〜21:00";
+      })();
+
+      const latest = Array.isArray(parkLogs) && parkLogs.length > 0 ? parkLogs[parkLogs.length - 1] : null;
+      const refDate = parseDateSafe(latest?.fetched_at) || new Date();
+      return `${formatDateWithWeekday(refDate)} 開園時間：${baseHours}`;
+    }
+
+    function getFeaturedList(park, parkLogs) {
+      const configured = FEATURED_ATTRACTIONS[park] || [];
+      const existing = new Set();
+      for (const s of parkLogs) {
+        if (!Array.isArray(s.attractions)) continue;
+        for (const a of s.attractions) {
+          if (a.attraction_name) existing.add(a.attraction_name);
+        }
+      }
+      const matched = configured.filter(n => existing.has(n));
+      return matched.length > 0 ? matched : configured;
+    }
+
+    function formatMonthDayTime(d) {
+      const mm = String(d.getMonth() + 1).padStart(2, "0");
+      const dd = String(d.getDate()).padStart(2, "0");
+      const hh = String(d.getHours()).padStart(2, "0");
+      const mi = String(d.getMinutes()).padStart(2, "0");
+      return `${mm}/${dd} ${hh}:${mi}`;
+    }
+
+    function formatTimeHM(d) {
+      const hh = String(d.getHours()).padStart(2, "0");
+      const mi = String(d.getMinutes()).padStart(2, "0");
+      return `${hh}:${mi}`;
+    }
+
+    function floorTo30Min(d) {
+      return new Date(
+        d.getFullYear(),
+        d.getMonth(),
+        d.getDate(),
+        d.getHours(),
+        d.getMinutes() >= 30 ? 30 : 0,
+        0
+      );
+    }
+
+    function calcSixtyStepMax(datasets) {
+      let maxVal = 0;
+      for (const ds of datasets) {
+        for (const v of ds.data || []) {
+          if (typeof v === "number" && !Number.isNaN(v) && v > maxVal) {
+            maxVal = v;
+          }
+        }
+      }
+      return Math.max(60, Math.ceil(maxVal / 60) * 60);
+    }
+
+    function buildThirtyMinSeries(logs, startTs, endTs, featured, selectedAttr, includeDateInLabel) {
+      const startSlot = floorTo30Min(new Date(startTs));
+      const endSlot = floorTo30Min(new Date(endTs));
+
+      const slots = [];
+      for (let t = startSlot.getTime(); t <= endSlot.getTime(); t += 30 * 60 * 1000) {
+        slots.push(new Date(t));
+      }
+
+      const labels = slots.map(d =>
+        includeDateInLabel ? formatMonthDayTime(d) : formatTimeHM(d)
+      );
+
+      const congestionSeries = slots.map(slot => {
+        let best = null;
+        let minDiff = Infinity;
+        for (const s of logs) {
+          const sd = parseDateSafe(s.fetched_at);
+          if (!sd) continue;
+          const diff = Math.abs(sd.getTime() - slot.getTime());
+          if (diff <= 20 * 60 * 1000 && diff < minDiff) {
+            minDiff = diff;
+            best = s;
+          }
+        }
+        return best ? calcCongestionRate(best) : 0;
+      });
+
+      let attractionSeries = [];
+      if (selectedAttr && featured.includes(selectedAttr)) {
+        attractionSeries = slots.map(slot => {
+          let best = null;
+          let minDiff = Infinity;
+          for (const s of logs) {
+            const sd = parseDateSafe(s.fetched_at);
+            if (!sd) continue;
+            const diff = Math.abs(sd.getTime() - slot.getTime());
+            if (diff <= 20 * 60 * 1000 && diff < minDiff) {
+              minDiff = diff;
+              best = s;
+            }
+          }
+          return best ? getAttractionWaitZero(best, selectedAttr) : 0;
+        });
+      }
+
+      return { labels, slots, congestionSeries, attractionSeries };
+    }
+
+    function updatePlanAdviceAndShare(parkLogs, filteredLogs, periodLabel) {
+      const parkTitle = currentPark === "land" ? "東京ディズニーランド" : "東京ディズニーシー";
+      const activeSnaps = filteredLogs.filter(s => calcCongestionRate(s) > 0);
+
+      let adviceHtml = "";
+      let shareSummary = "";
+      let calmText = "19〜20時台";
+      let peakText = "11〜15時台";
+
+      if (activeSnaps.length === 0) {
+        adviceHtml = `${parkTitle}の選択期間内は、現在稼働中ログがまだ少ないためグラフの推移を確認しながら予定を立ててみてください。`;
+        shareSummary = `【${parkTitle} 混雑チェック】ディズニーリゾートを120％楽しもう！最新状況をチェック中✨ ${window.location.href}`;
       } else {
-        hoursEl.textContent = `🕘 開園時間：${opHours}`;
-        metaEl.textContent = `${parkName}データ数: ${parkLogs.length}件`;
-      }
-    }
+        const rates = activeSnaps.map(s => calcCongestionRate(s));
+        const avgRate = (rates.reduce((a, b) => a + b, 0) / rates.length).toFixed(1);
+        const maxRate = Math.max(...rates).toFixed(1);
 
-    function getPeriodCutoffTs(period, latestTs) {
-      const hourMs = 3600 * 1000;
-      const dayMs = 24 * hourMs;
-      switch (period) {
-        case "1d": return latestTs - 1 * dayMs;
-        case "3d": return latestTs - 3 * dayMs;
-        case "1w": return latestTs - 7 * dayMs;
-        case "2w": return latestTs - 14 * dayMs;
-        case "1m": return latestTs - 30 * dayMs;
-        case "3m": return latestTs - 90 * dayMs;
-        default: return latestTs - 7 * dayMs;
-      }
-    }
+        const hourMap = new Map();
+        for (const s of activeSnaps) {
+          const d = parseDateSafe(s.fetched_at);
+          if (!d) continue;
+          const h = d.getHours();
+          if (h < 9 || h > 20) continue;
+          if (!hourMap.has(h)) hourMap.set(h, []);
+          hourMap.get(h).push(calcCongestionRate(s));
+        }
 
-    function getTodColor(dateObj) {
-      const totalMin = dateObj.getHours() * 60 + dateObj.getMinutes();
-      if (totalMin <= 11 * 60 + 30) return "#0ea5e9";
-      if (totalMin <= 16 * 60 + 30) return "#ec4899";
-      return "#7c3aed";
+        if (hourMap.size >= 2) {
+          const hourAvgs = [...hourMap.entries()].map(([h, arr]) => ({
+            h,
+            avg: arr.reduce((a, b) => a + b, 0) / arr.length
+          }));
+          hourAvgs.sort((a, b) => a.avg - b.avg);
+          calmText = `${hourAvgs[0].h}時台（平均${hourAvgs[0].avg.toFixed(1)}%）`;
+          const top = hourAvgs[hourAvgs.length - 1];
+          peakText = `${top.h}時台（平均${top.avg.toFixed(1)}%）`;
+        }
+
+        let levelComment = "比較的回りやすい水準";
+        if (Number(avgRate) >= 65) levelComment = "かなり混雑する水準（早めの来園やパス活用がおすすめ）";
+        else if (Number(avgRate) >= 48) levelComment = "クリスマスシーズンらしいにぎわい水準（昼ピークを避けると快適）";
+
+        adviceHtml = `直近（${periodLabel}）の${parkTitle}は平均混雑率 <strong>${avgRate}%</strong>（最大 <strong>${maxRate}%</strong>）で、${levelComment}です。`;
+        shareSummary = `【${parkTitle} 混雑目安】直近(${periodLabel})の平均混雑率は${avgRate}%（最大${maxRate}%）！狙い目は${calmText}、ピークは${peakText}✨ #ディズニー混雑 #TDR ${window.location.href}`;
+      }
+
+      document.getElementById("plan-advice-text").innerHTML = adviceHtml;
+      document.getElementById("plan-calm-slot").textContent = calmText;
+      document.getElementById("plan-peak-slot").textContent = peakText;
+      latestShareText = shareSummary;
     }
 
     function renderPlanMode(parkLogs) {
-      const adviceTextEl = document.getElementById("plan-advice-text");
-      const calmSlotEl = document.getElementById("plan-calm-slot");
-      const peakSlotEl = document.getElementById("plan-peak-slot");
-      const badgeEl = document.getElementById("plan-target-date-badge");
-      const headingEl = document.getElementById("plan-chart-heading");
-
-      const periodLabelMap = {
-        "1d": "1日", "3d": "3日", "1w": "1週間", "2w": "2週間", "1m": "1か月", "3m": "3か月"
+      const labelMap = {
+        "1d": "1日",
+        "3d": "3日",
+        "1w": "1週間",
+        "2w": "2週間",
+        "1m": "1か月",
+        "3m": "3か月"
       };
-      headingEl.textContent = `📊 混雑率の推移（${periodLabelMap[currentPeriod] || "1週間"}）`;
+      const periodLabel = labelMap[currentPeriod] || "1週間";
 
-      const latestSnapshot = parkLogs[parkLogs.length - 1] || null;
-      const latestDateObj = latestSnapshot ? parseDateSafe(latestSnapshot.fetched_at) : new Date();
-      const baseDate = latestDateObj || new Date();
+      const latest = parkLogs[parkLogs.length - 1];
+      const latestDate = parseDateSafe(latest?.fetched_at) || new Date();
+      const endTs = latestDate.getTime();
 
-      if (!parkLogs.length) {
-        adviceTextEl.textContent = "表示できるログデータがまだありません。";
-        calmSlotEl.textContent = "-";
-        peakSlotEl.textContent = "-";
-        badgeEl.textContent = "📅 対象日：-";
-        renderTicketTwoMonthCalendar([], baseDate);
-        return;
-      }
+      const daysMap = { "1d": 1, "3d": 3, "1w": 7, "2w": 14, "1m": 30, "3m": 90 };
+      const spanDays = daysMap[currentPeriod] || 7;
+      const rawStartTs = endTs - spanDays * 24 * 60 * 60 * 1000;
 
-      const latestTs = baseDate.getTime();
-      const cutoffTs = getPeriodCutoffTs(currentPeriod, latestTs);
-      const filtered = parkLogs.filter((s) => {
+      const effectiveStartTs = Math.max(rawStartTs, START_FILTER_TS);
+      const safeStartTs = effectiveStartTs <= endTs ? effectiveStartTs : START_FILTER_TS;
+
+      const filteredLogs = parkLogs.filter(s => {
         const d = parseDateSafe(s.fetched_at);
-        return d && d.getTime() >= cutoffTs;
-      });
-      const targetLogs = filtered.length ? filtered : parkLogs.slice(-24);
-
-      const startD = parseDateSafe(targetLogs[0].fetched_at) || baseDate;
-      const endD = parseDateSafe(targetLogs[targetLogs.length - 1].fetched_at) || baseDate;
-      const sStr = `${startD.getMonth() + 1}/${startD.getDate()}`;
-      const eStr = `${endD.getMonth() + 1}/${endD.getDate()}`;
-      badgeEl.textContent = sStr === eStr ? `📅 対象日：${sStr}` : `📅 対象期間：${sStr} 〜 ${eStr}`;
-
-      const slotStats = new Map();
-      const rates = [];
-      for (const s of targetLogs) {
-        const d = parseDateSafe(s.fetched_at);
-        if (!d) continue;
-        const r = calcCongestionRate(s);
-        if (r > 0) rates.push(r);
-        const hLabel = `${String(d.getHours()).padStart(2, "0")}時台`;
-        if (!slotStats.has(hLabel)) slotStats.set(hLabel, []);
-        slotStats.get(hLabel).push(r);
-      }
-
-      const avgRate = rates.length
-        ? (rates.reduce((a, b) => a + b, 0) / rates.length).toFixed(1)
-        : "0.0";
-      const maxRate = rates.length ? Math.max(...rates).toFixed(1) : "0.0";
-      const parkName = currentPark === "land" ? "東京ディズニーランド" : "東京ディズニーシー";
-
-      let calmText = "-";
-      let peakText = "-";
-      if (slotStats.size > 0) {
-        const slotAvgs = [...slotStats.entries()].map(([slot, arr]) => ({
-          slot,
-          avg: arr.reduce((a, b) => a + b, 0) / arr.length
-        }));
-        slotAvgs.sort((a, b) => a.avg - b.avg);
-        calmText = `${slotAvgs[0].slot}（平均${slotAvgs[0].avg.toFixed(1)}%）`;
-        const highest = slotAvgs[slotAvgs.length - 1];
-        peakText = `${highest.slot}（平均${highest.avg.toFixed(1)}%）`;
-      }
-
-      calmSlotEl.textContent = calmText;
-      peakSlotEl.textContent = peakText;
-
-      const numRate = parseFloat(avgRate);
-      const moodComment = numRate < 45
-        ? "比較的落ち着いて回りやすい水準です。"
-        : numRate < 70
-          ? "標準的な混み具合です。人気施設は朝晩やパス活用がおすすめです。"
-          : "かなり賑わう水準です。移動や食事の時間をずらすと快適です。";
-
-      adviceTextEl.textContent =
-        `直近（${periodLabelMap[currentPeriod] || "1週間"}）の${parkName}は平均混雑率 ${avgRate}%（最大 ${maxRate}%）で、${moodComment}`;
-
-      latestShareText =
-        `【${parkName} 混雑目安】直近${periodLabelMap[currentPeriod] || "1週間"}の平均混雑率は${avgRate}%！狙い目は${calmText}、ピークは${peakText}。 #TDR #ディズニー`;
-
-      const labels = [];
-      const rateValues = [];
-      const barColors = [];
-      const attrWaitValues = [];
-
-      for (const s of targetLogs) {
-        const d = parseDateSafe(s.fetched_at);
-        if (!d) continue;
-        const mm = d.getMonth() + 1;
-        const dd = d.getDate();
-        const hh = String(d.getHours()).padStart(2, "0");
-        const min = String(d.getMinutes()).padStart(2, "0");
-        labels.push(currentPeriod === "1d" || currentPeriod === "3d" ? `${hh}:${min}` : `${mm}/${dd} ${hh}:${min}`);
-        rateValues.push(calcCongestionRate(s));
-        barColors.push(getTodColor(d));
-
-        if (selectedPlanAttraction) {
-          const found = (s.attractions || []).find((a) => a.name === selectedPlanAttraction);
-          attrWaitValues.push(found && typeof found.wait_minutes === "number" ? found.wait_minutes : null);
-        }
-      }
-
-      const datasets = [
-        {
-          type: "bar",
-          label: "混雑率 (%)",
-          data: rateValues,
-          backgroundColor: barColors,
-          borderRadius: 4,
-          yAxisID: "y"
-        }
-      ];
-
-      if (selectedPlanAttraction) {
-        datasets.push({
-          type: "line",
-          label: `${selectedPlanAttraction}（分）`,
-          data: attrWaitValues,
-          borderColor: "#7c3aed",
-          backgroundColor: "#7c3aed",
-          borderWidth: 2.5,
-          tension: 0.25,
-          pointRadius: 2,
-          yAxisID: "y1"
-        });
-      }
-
-      const ctx = document.getElementById("planComboChart").getContext("2d");
-      if (planChartInstance) planChartInstance.destroy();
-      planChartInstance = new Chart(ctx, {
-        data: { labels, datasets },
-        options: {
-          responsive: true,
-          interaction: { mode: "index", intersect: false },
-          plugins: {
-            legend: { labels: { boxWidth: 10, font: { size: 10 } } }
-          },
-          scales: {
-            y: {
-              beginAtZero: true,
-              max: 100,
-              ticks: { font: { size: 10 }, callback: (v) => `${v}%` }
-            },
-            y1: {
-              display: Boolean(selectedPlanAttraction),
-              position: "right",
-              beginAtZero: true,
-              grid: { drawOnChartArea: false },
-              ticks: { font: { size: 10 }, callback: (v) => `${v}分` }
-            },
-            x: {
-              ticks: { maxRotation: 0, autoSkip: true, maxTicksLimit: 8, font: { size: 9.5 } }
-            }
-          }
-        }
+        return d && d.getTime() >= safeStartTs;
       });
 
-      const btnWrap = document.getElementById("plan-attr-buttons");
-      const attrList = FEATURED_ATTRACTIONS[currentPark] || [];
-      btnWrap.innerHTML = "";
-      for (const name of attrList) {
+      const targetDateBadge = document.getElementById("plan-target-date-badge");
+      if (currentPeriod === "1d") {
+        const dayStr = `${latestDate.getFullYear()}年${latestDate.getMonth() + 1}月${latestDate.getDate()}日(${["日","月","火","水","木","金","土"][latestDate.getDay()]})`;
+        document.getElementById("plan-chart-heading").textContent =
+          `📊 混雑率の推移（1日・${formatDateWithWeekday(latestDate)}・30分おき）`;
+        targetDateBadge.textContent = `📅 対象日：${dayStr}`;
+      } else {
+        document.getElementById("plan-chart-heading").textContent =
+          `📊 混雑率の推移（${periodLabel}・30分おき）`;
+        const startD = new Date(safeStartTs);
+        targetDateBadge.textContent = `📅 期間：${formatDateWithWeekday(startD)} 〜 ${formatDateWithWeekday(latestDate)}`;
+      }
+
+      updatePlanAdviceAndShare(parkLogs, filteredLogs, periodLabel);
+
+      const featured = getFeaturedList(currentPark, parkLogs);
+      if (selectedPlanAttraction && !featured.includes(selectedPlanAttraction)) {
+        selectedPlanAttraction = null;
+      }
+
+      const { labels, slots, congestionSeries, attractionSeries } = buildThirtyMinSeries(
+        filteredLogs,
+        safeStartTs,
+        endTs,
+        featured,
+        selectedPlanAttraction,
+        currentPeriod !== "1d"
+      );
+
+      const barColors = slots.map(d => getTimeOfDayStyle(d).fill);
+      const barBorders = slots.map(d => getTimeOfDayStyle(d).border);
+
+      const btnContainer = document.getElementById("plan-attr-buttons");
+      btnContainer.innerHTML = "";
+      featured.forEach((name) => {
         const btn = document.createElement("button");
         btn.type = "button";
         btn.className = "attr-toggle-btn" + (selectedPlanAttraction === name ? " selected" : "");
@@ -1481,221 +1578,370 @@
           selectedPlanAttraction = selectedPlanAttraction === name ? null : name;
           renderPlanMode(parkLogs);
         });
-        btnWrap.appendChild(btn);
-      }
+        btnContainer.appendChild(btn);
+      });
 
-      renderTicketTwoMonthCalendar(parkLogs, baseDate);
-    }
-
-    function formatWaitBadge(attr) {
-      if (typeof attr?.wait_minutes === "number" && attr.wait_minutes >= 0) {
-        const cls = attr.wait_minutes <= 20 ? "wait-tag short" : "wait-tag";
-        return `<span class="${cls}">${attr.wait_minutes}分</span>`;
-      }
-      const st = attr?.status || "案内停止";
-      return `<span class="wait-tag off">${st}</span>`;
-    }
-
-    function renderAreaFilters(containerId, activeArea, onSelectArea) {
-      const wrap = document.getElementById(containerId);
-      if (!wrap) return;
-      const areaMap = ATTRACTION_AREA_MAP[currentPark] || {};
-      const areas = ["ALL", ...new Set(Object.values(areaMap))];
-      wrap.innerHTML = "";
-
-      for (const area of areas) {
-        const btn = document.createElement("button");
-        btn.type = "button";
-        btn.className = "area-pill" + (activeArea === area ? " active" : "");
-        btn.textContent = area === "ALL" ? "すべて" : area;
-        btn.addEventListener("click", () => onSelectArea(area));
-        wrap.appendChild(btn);
-      }
-    }
-
-    function renderAttractionTable(containerId, rows) {
-      const wrap = document.getElementById(containerId);
-      if (!wrap) return;
-      const areaMap = ATTRACTION_AREA_MAP[currentPark] || {};
-
-      if (!rows.length) {
-        wrap.innerHTML = `<div style="font-size:11px;color:var(--muted);padding:8px 0;">該当するアトラクションはありません。</div>`;
-        return;
-      }
-
-      const bodyHtml = rows.map((a) => {
-        const areaName = areaMap[a.name] || "その他";
-        return `
-          <tr>
-            <td>
-              <div style="font-weight:800;">${a.name}</div>
-              <span class="area-sub-badge">${areaName}</span>
-            </td>
-            <td style="text-align:right;vertical-align:middle;">${formatWaitBadge(a)}</td>
-          </tr>
-        `;
-      }).join("");
-
-      wrap.innerHTML = `
-        <table class="compact-table">
-          <thead>
-            <tr>
-              <th>アトラクション</th>
-              <th style="text-align:right;">待ち時間</th>
-            </tr>
-          </thead>
-          <tbody>${bodyHtml}</tbody>
-        </table>
-      `;
-    }
-
-    function renderParkMode(parkLogs) {
-      const latest = parkLogs[parkLogs.length - 1] || null;
-      const attractions = Array.isArray(latest?.attractions) ? latest.attractions : [];
-      const areaMap = ATTRACTION_AREA_MAP[currentPark] || {};
-
-      const nonNormal = attractions.filter(
-        (a) => !(typeof a.wait_minutes === "number" && a.wait_minutes >= 0)
-      );
-      const short20 = attractions.filter(
-        (a) => typeof a.wait_minutes === "number" && a.wait_minutes >= 0 && a.wait_minutes <= 20
-      );
-
-      document.getElementById("park-non-normal-count").textContent = `${nonNormal.length}件`;
-      document.getElementById("park-short-20-count").textContent = `${short20.length}件`;
-
-      const shortPanel = document.getElementById("short-20-panel");
-      const parkMain = document.getElementById("park-main-content");
-      if (showingShort20List) {
-        shortPanel.classList.remove("hidden");
-        parkMain.classList.add("hidden");
-        renderAreaFilters("short-area-filters", selectedShortArea, (area) => {
-          selectedShortArea = area;
-          renderParkMode(parkLogs);
-        });
-        const filteredShort = selectedShortArea === "ALL"
-          ? short20
-          : short20.filter((a) => (areaMap[a.name] || "その他") === selectedShortArea);
-        renderAttractionTable("short-20-table-wrap", filteredShort);
-        return;
-      } else {
-        shortPanel.classList.add("hidden");
-        parkMain.classList.remove("hidden");
-      }
-
-      const avgMap = new Map();
-      for (const s of parkLogs) {
-        for (const a of s.attractions || []) {
-          if (typeof a.wait_minutes === "number" && a.wait_minutes >= 0) {
-            if (!avgMap.has(a.name)) avgMap.set(a.name, []);
-            avgMap.get(a.name).push(a.wait_minutes);
-          }
+      const datasets = [
+        {
+          type: "bar",
+          label: "混雑率（%）",
+          data: congestionSeries,
+          backgroundColor: barColors,
+          borderColor: barBorders,
+          borderWidth: 1,
+          borderRadius: 4,
+          yAxisID: "y"
         }
+      ];
+
+      if (selectedPlanAttraction) {
+        const color = PALETTE[featured.indexOf(selectedPlanAttraction) % PALETTE.length];
+        datasets.push({
+          type: "line",
+          label: `${selectedPlanAttraction}（分）`,
+          data: attractionSeries,
+          borderColor: color,
+          backgroundColor: color,
+          borderWidth: 2.5,
+          pointRadius: 2,
+          tension: 0.25,
+          spanGaps: false,
+          yAxisID: "y1"
+        });
       }
 
-      const activeWithWait = attractions.filter(
-        (a) => typeof a.wait_minutes === "number" && a.wait_minutes >= 0
-      );
+      const rightMax = selectedPlanAttraction
+        ? calcSixtyStepMax([{ data: attractionSeries }])
+        : 60;
 
-      const anabaCandidates = activeWithWait
-        .map((a) => {
-          const hist = avgMap.get(a.name) || [a.wait_minutes];
-          const avg = hist.reduce((x, y) => x + y, 0) / hist.length;
-          const diff = avg - a.wait_minutes;
-          return { name: a.name, wait: a.wait_minutes, avg, diff };
-        })
-        .sort((a, b) => b.diff - a.diff || a.wait - b.wait)
-        .slice(0, 3);
+      const scales = {
+        x: {
+          ticks: {
+            maxRotation: 40,
+            autoSkip: true,
+            maxTicksLimit: 10,
+            font: { size: 10 }
+          }
+        },
+        y: {
+          type: "linear",
+          position: "left",
+          beginAtZero: true,
+          title: { display: true, text: "混雑率（%）", color: "#0284c7", font: { weight: "bold", size: 11 } },
+          ticks: { color: "#0284c7", font: { size: 10 } }
+        }
+      };
 
-      const anabaListEl = document.getElementById("park-anaba-list");
-      if (anabaCandidates.length) {
-        anabaListEl.innerHTML = anabaCandidates.map((item) => {
-          const diffText = item.diff >= 5 ? `普段より約${Math.round(item.diff)}分短め` : `現在${item.wait}分待ち`;
-          return `
-            <div class="anaba-item">
-              <div>
-                <div class="anaba-name">${item.name}</div>
-                <div class="anaba-reason">${diffText}（平均${Math.round(item.avg)}分）</div>
-              </div>
-              <span class="wait-tag short">${item.wait}分</span>
-            </div>
-          `;
-        }).join("");
-      } else {
-        anabaListEl.innerHTML = `<div style="font-size:11px;color:var(--muted);">現在の待ち時間データがありません。</div>`;
+      if (selectedPlanAttraction) {
+        scales.y1 = {
+          type: "linear",
+          position: "right",
+          beginAtZero: true,
+          suggestedMax: rightMax,
+          max: rightMax,
+          grid: { drawOnChartArea: false },
+          title: { display: true, text: "待ち時間（分）", color: "#db2777", font: { weight: "bold", size: 11 } },
+          ticks: { color: "#db2777", stepSize: 30, font: { size: 10 } }
+        };
       }
 
-      const hotList = [...activeWithWait]
-        .sort((a, b) => b.wait_minutes - a.wait_minutes)
-        .slice(0, 3)
-        .map((a) => `${a.name}（${a.wait_minutes}分）`);
-      document.getElementById("park-hot-list").textContent =
-        hotList.length ? hotList.join(" ／ ") : "現在長めの待ち時間施設はありません";
-
-      renderAreaFilters("park-area-filters", selectedMainArea, (area) => {
-        selectedMainArea = area;
-        renderParkMode(parkLogs);
-      });
-
-      const featuredNames = FEATURED_ATTRACTIONS[currentPark] || [];
-      const attrMapLatest = new Map(attractions.map((a) => [a.name, a]));
-      const featuredRows = featuredNames
-        .map((name) => attrMapLatest.get(name) || { name, wait_minutes: null, status: "データなし" })
-        .filter((a) => selectedMainArea === "ALL" || (areaMap[a.name] || "その他") === selectedMainArea);
-
-      renderAttractionTable("park-featured-table-wrap", featuredRows);
-
-      document.getElementById("park-trend-heading").textContent =
-        `📈 注目アトラクションの待ち時間変動（${currentRangeHours}h）`;
-
-      const latestTs = parseDateSafe(latest?.fetched_at)?.getTime() || Date.now();
-      const rangeCutoff = latestTs - currentRangeHours * 3600 * 1000;
-      const trendLogs = parkLogs.filter((s) => {
-        const d = parseDateSafe(s.fetched_at);
-        return d && d.getTime() >= rangeCutoff;
-      });
-      const useTrendLogs = trendLogs.length ? trendLogs : parkLogs.slice(-12);
-
-      const trendLabels = useTrendLogs.map((s) => {
-        const d = parseDateSafe(s.fetched_at);
-        if (!d) return "";
-        const hh = String(d.getHours()).padStart(2, "0");
-        const min = String(d.getMinutes()).padStart(2, "0");
-        return currentRangeHours > 24 ? `${d.getMonth() + 1}/${d.getDate()} ${hh}:${min}` : `${hh}:${min}`;
-      });
-
-      const top3Names = featuredNames.slice(0, 3);
-      const trendDatasets = top3Names.map((name, idx) => ({
-        label: name,
-        data: useTrendLogs.map((s) => {
-          const found = (s.attractions || []).find((a) => a.name === name);
-          return found && typeof found.wait_minutes === "number" ? found.wait_minutes : null;
-        }),
-        borderColor: PALETTE[idx % PALETTE.length],
-        backgroundColor: PALETTE[idx % PALETTE.length],
-        borderWidth: 2,
-        tension: 0.25,
-        pointRadius: 2
-      }));
-
-      const pCtx = document.getElementById("parkTrendChart").getContext("2d");
-      if (parkChartInstance) parkChartInstance.destroy();
-      parkChartInstance = new Chart(pCtx, {
-        type: "line",
-        data: { labels: trendLabels, datasets: trendDatasets },
+      if (planChartInstance) planChartInstance.destroy();
+      planChartInstance = new Chart(document.getElementById("planComboChart").getContext("2d"), {
+        data: { labels, datasets },
+        plugins: [timeOfDayBandsPlugin],
         options: {
           responsive: true,
           interaction: { mode: "index", intersect: false },
           plugins: {
-            legend: { labels: { boxWidth: 10, font: { size: 9.5 } } }
+            timeOfDayBands: { slotDates: slots },
+            legend: { position: "top", labels: { boxWidth: 12, font: { size: 11 } } }
+          },
+          scales
+        }
+      });
+
+      renderTicketTwoMonthCalendar(parkLogs, latestDate);
+    }
+
+    function renderAreaFilterButtons(containerId, itemsWithArea, activeArea, onSelect) {
+      const container = document.getElementById(containerId);
+      const areas = ["ALL", ...new Set(itemsWithArea.map(x => x.area))];
+      container.innerHTML = "";
+      for (const area of areas) {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "area-pill" + (activeArea === area ? " active" : "");
+        btn.textContent = area === "ALL" ? "全エリア" : area;
+        btn.addEventListener("click", () => onSelect(area));
+        container.appendChild(btn);
+      }
+    }
+
+    function computeAnabaPicks(parkLogs, latestAttrs) {
+      const histMap = new Map();
+      for (const snap of parkLogs) {
+        if (!Array.isArray(snap.attractions)) continue;
+        for (const a of snap.attractions) {
+          if (a.status === "normal" && typeof a.wait_minutes === "number") {
+            const name = a.attraction_name;
+            if (!histMap.has(name)) histMap.set(name, { sum: 0, count: 0 });
+            const e = histMap.get(name);
+            e.sum += a.wait_minutes;
+            e.count += 1;
+          }
+        }
+      }
+
+      const candidates = [];
+      for (const a of latestAttrs) {
+        if (a.status !== "normal" || typeof a.wait_minutes !== "number") continue;
+        const name = a.attraction_name || "";
+        const hist = histMap.get(name);
+        const avg = hist && hist.count > 0 ? hist.sum / hist.count : a.wait_minutes;
+        const diff = avg - a.wait_minutes;
+        candidates.push({
+          name,
+          area: getAreaName(currentPark, name),
+          wait: a.wait_minutes,
+          avg: Math.round(avg),
+          diff
+        });
+      }
+
+      candidates.sort((a, b) => (b.diff - a.diff) || (a.wait - b.wait));
+      return candidates.slice(0, 3);
+    }
+
+    function computeHotWaits(latestAttrs) {
+      const list = latestAttrs
+        .filter(a => a.status === "normal" && typeof a.wait_minutes === "number")
+        .sort((a, b) => b.wait_minutes - a.wait_minutes)
+        .slice(0, 3);
+      if (list.length === 0) return "現在稼働中の待ち時間データはありません。";
+      return list.map(a => `${a.attraction_name}（${a.wait_minutes}分）`).join(" / ");
+    }
+
+    function getRangeLabel(hours) {
+      const map = {
+        3: "3h",
+        6: "6h",
+        9: "9h",
+        24: "過去24h",
+        72: "過去3日",
+        168: "過去1週間"
+      };
+      return map[hours] || `${hours}h`;
+    }
+
+    function renderParkMode(parkLogs) {
+      const latest = parkLogs[parkLogs.length - 1];
+      const attrs = Array.isArray(latest?.attractions) ? latest.attractions : [];
+
+      const normalWithWait = attrs.filter(a => a.status === "normal" && typeof a.wait_minutes === "number");
+      const nonNormalCount = attrs.length - normalWithWait.length;
+      const short20List = normalWithWait
+        .map(a => ({
+          name: a.attraction_name || "",
+          wait: a.wait_minutes,
+          area: getAreaName(currentPark, a.attraction_name || "")
+        }))
+        .filter(a => a.wait <= 20)
+        .sort((a, b) => a.wait - b.wait);
+
+      document.getElementById("park-non-normal-count").textContent = `${nonNormalCount}施設`;
+      document.getElementById("park-short-20-count").textContent = `${short20List.length}施設`;
+
+      if (selectedShortArea !== "ALL" && !short20List.some(x => x.area === selectedShortArea)) {
+        selectedShortArea = "ALL";
+      }
+      renderAreaFilterButtons("short-area-filters", short20List, selectedShortArea, (area) => {
+        selectedShortArea = area;
+        renderParkMode(parkLogs);
+      });
+
+      const filteredShort20 = selectedShortArea === "ALL"
+        ? short20List
+        : short20List.filter(x => x.area === selectedShortArea);
+
+      const shortWrap = document.getElementById("short-20-table-wrap");
+      if (filteredShort20.length === 0) {
+        shortWrap.innerHTML = `<p style="font-size:12px; color:var(--muted); margin:4px 0;">該当する20分以下のアトラクションはありません。</p>`;
+      } else {
+        const rows = filteredShort20.map(a => `
+          <tr>
+            <td>
+              <div style="font-weight:800;">${a.name}</div>
+              <span class="area-sub-badge">${a.area}</span>
+            </td>
+            <td style="text-align:right;"><span class="wait-tag short">${a.wait}分</span></td>
+          </tr>
+        `).join("");
+        shortWrap.innerHTML = `
+          <table class="compact-table">
+            <thead>
+              <tr><th>アトラクション / エリア</th><th style="text-align:right;">待ち時間</th></tr>
+            </thead>
+            <tbody>${rows}</tbody>
+          </table>
+        `;
+      }
+
+      document.getElementById("short-20-panel").classList.toggle("hidden", !showingShort20List);
+      document.getElementById("park-main-content").classList.toggle("hidden", showingShort20List);
+
+      const anabaContainer = document.getElementById("park-anaba-list");
+      const anabaPicks = computeAnabaPicks(parkLogs, attrs);
+      if (anabaPicks.length === 0) {
+        anabaContainer.innerHTML = `<div style="font-size:11px; color:var(--muted); font-weight:700;">現在は稼働中のアトラクションがありません。</div>`;
+      } else {
+        anabaContainer.innerHTML = anabaPicks.map(item => {
+          const reason = item.diff >= 5
+            ? `平均${item.avg}分 → 今-${Math.round(item.diff)}分空いてる！`
+            : `平均${item.avg}分前後・サクッと乗れる狙い目`;
+          const tagCls = item.wait <= 20 ? "wait-tag short" : "wait-tag";
+          return `
+            <div class="anaba-item">
+              <div>
+                <div class="anaba-name">${item.name}</div>
+                <div class="anaba-reason">📍 ${item.area} ／ ${reason}</div>
+              </div>
+              <span class="${tagCls}">${item.wait}分</span>
+            </div>
+          `;
+        }).join("");
+      }
+      document.getElementById("park-hot-list").textContent = computeHotWaits(attrs);
+
+      const featured = getFeaturedList(currentPark, parkLogs);
+
+      const allWithArea = attrs.map(a => {
+        const name = a.attraction_name || "";
+        const isNormal = a.status === "normal" && typeof a.wait_minutes === "number";
+        return {
+          name,
+          area: getAreaName(currentPark, name),
+          isNormal,
+          wait: isNormal ? a.wait_minutes : null
+        };
+      });
+
+      if (selectedMainArea !== "ALL" && !allWithArea.some(x => x.area === selectedMainArea)) {
+        selectedMainArea = "ALL";
+      }
+      renderAreaFilterButtons("park-area-filters", allWithArea, selectedMainArea, (area) => {
+        selectedMainArea = area;
+        renderParkMode(parkLogs);
+      });
+
+      const targetRows = selectedMainArea === "ALL"
+        ? featured.map(name => allWithArea.find(x => x.name === name) || {
+            name,
+            area: getAreaName(currentPark, name),
+            isNormal: false,
+            wait: null
+          })
+        : allWithArea.filter(x => x.area === selectedMainArea);
+
+      const tableRows = targetRows.map(item => {
+        let badge = `<span class="wait-tag off">非稼働</span>`;
+        if (item.isNormal && item.wait !== null) {
+          const cls = item.wait <= 20 ? "wait-tag short" : "wait-tag";
+          badge = `<span class="${cls}">${item.wait}分</span>`;
+        }
+        return `
+          <tr>
+            <td>
+              <div style="font-weight:800;">${item.name}</div>
+              <span class="area-sub-badge">${item.area}</span>
+            </td>
+            <td style="text-align:right;">${badge}</td>
+          </tr>
+        `;
+      }).join("");
+
+      document.getElementById("park-featured-table-wrap").innerHTML = `
+        <table class="compact-table">
+          <thead>
+            <tr><th>アトラクション / エリア</th><th style="text-align:right;">現在</th></tr>
+          </thead>
+          <tbody>${tableRows}</tbody>
+        </table>
+      `;
+
+      const rangeLabel = getRangeLabel(currentRangeHours);
+      document.getElementById("park-trend-heading").textContent =
+        `📈 注目アトラクションの待ち時間変動（${rangeLabel}）`;
+
+      const refDate = parseDateSafe(latest?.fetched_at) || new Date();
+      const endSlot = floorTo30Min(refDate);
+      const startSlot = new Date(endSlot.getTime() - currentRangeHours * 60 * 60 * 1000);
+      const includeDateInTrend = currentRangeHours >= 24;
+
+      const timeSlots = [];
+      for (let t = startSlot.getTime(); t <= endSlot.getTime(); t += 30 * 60 * 1000) {
+        timeSlots.push(new Date(t));
+      }
+
+      const labels = timeSlots.map(d =>
+        includeDateInTrend ? formatMonthDayTime(d) : formatTimeHM(d)
+      );
+      const datasets = featured.map((name, idx) => {
+        const color = PALETTE[idx % PALETTE.length];
+        const data = timeSlots.map(slot => {
+          let best = null;
+          let minDiff = Infinity;
+          for (const s of parkLogs) {
+            const sd = parseDateSafe(s.fetched_at);
+            if (!sd) continue;
+            const diff = Math.abs(sd.getTime() - slot.getTime());
+            if (diff <= 15 * 60 * 1000 && diff < minDiff) {
+              minDiff = diff;
+              best = s;
+            }
+          }
+          return best ? getAttractionWaitZero(best, name) : 0;
+        });
+
+        return {
+          label: name,
+          data,
+          borderColor: color,
+          backgroundColor: color,
+          borderWidth: 2,
+          pointRadius: currentRangeHours >= 72 ? 1 : 2,
+          tension: 0.25,
+          spanGaps: false
+        };
+      });
+
+      const yMax = calcSixtyStepMax(datasets);
+
+      if (parkChartInstance) parkChartInstance.destroy();
+      parkChartInstance = new Chart(document.getElementById("parkTrendChart").getContext("2d"), {
+        type: "line",
+        data: { labels, datasets },
+        options: {
+          responsive: true,
+          interaction: { mode: "index", intersect: false },
+          plugins: {
+            legend: { position: "bottom", labels: { boxWidth: 10, font: { size: 10 } } }
           },
           scales: {
+            x: {
+              title: { display: true, text: "時刻（30分おき）", font: { size: 10 } },
+              ticks: {
+                maxRotation: includeDateInTrend ? 40 : 0,
+                autoSkip: true,
+                maxTicksLimit: includeDateInTrend ? 10 : 12,
+                font: { size: 10 }
+              }
+            },
             y: {
               beginAtZero: true,
-              ticks: { font: { size: 10 }, callback: (v) => `${v}分` }
-            },
-            x: {
-              ticks: { maxRotation: 0, autoSkip: true, maxTicksLimit: 7, font: { size: 9.5 } }
+              suggestedMax: yMax,
+              max: yMax,
+              title: { display: true, text: "待ち時間（分）", font: { size: 10 } },
+              ticks: { stepSize: 30, font: { size: 10 } }
             }
           }
         }
@@ -1703,52 +1949,71 @@
     }
 
     function renderAll() {
-      const parkLogs = getParkLogs(currentPark);
-      renderHeaderAndMeta(parkLogs);
-
       document.getElementById("btn-land").classList.toggle("active", currentPark === "land");
       document.getElementById("btn-sea").classList.toggle("active", currentPark === "sea");
 
       document.getElementById("mode-plan").classList.toggle("active", currentMode === "plan");
       document.getElementById("mode-park").classList.toggle("active", currentMode === "park");
+      document.getElementById("view-plan").classList.toggle("hidden", currentMode !== "plan");
+      document.getElementById("view-park").classList.toggle("hidden", currentMode !== "park");
+
+      const parkLogs = allLogs.filter(s => s.park === currentPark);
+      const noticeEl = document.getElementById("status-notice");
+      const metaSmallEl = document.getElementById("log-meta-small");
+      const hoursEl = document.getElementById("today-hours");
+
+      hoursEl.textContent = `🕘 ${getTodayOpeningHoursText(currentPark, parkLogs)}`;
+
+      if (!parkLogs.length) {
+        metaSmallEl.textContent = "データ数: 0件";
+        noticeEl.style.display = "block";
+        noticeEl.textContent = "このパークのデータがまだありません。";
+        renderTicketTwoMonthCalendar([], new Date());
+        return;
+      }
+
+      const latest = parkLogs[parkLogs.length - 1];
+      const latestDate = parseDateSafe(latest.fetched_at);
+      const latestStr = latestDate ? formatMonthDayTime(latestDate) : (latest.fetched_at || "-");
+      metaSmallEl.textContent = `最新: ${latestStr} ／ データ数: ${parkLogs.length}件`;
+
+      const latestCongestion = calcCongestionRate(latest);
+      if (latestCongestion === 0) {
+        noticeEl.style.display = "block";
+        noticeEl.textContent = "※現在は開園前・閉園後などのため稼働待ち時間が0の時間帯です（ログ存在枠は0で表示中）。";
+      } else {
+        noticeEl.style.display = "none";
+      }
 
       if (currentMode === "plan") {
-        document.getElementById("view-plan").classList.remove("hidden");
-        document.getElementById("view-park").classList.add("hidden");
         renderPlanMode(parkLogs);
       } else {
-        document.getElementById("view-plan").classList.add("hidden");
-        document.getElementById("view-park").classList.remove("hidden");
         renderParkMode(parkLogs);
       }
     }
 
-    function bindEvents() {
-      document.getElementById("btn-dev-mobile").addEventListener("click", () => {
-        deviceMode = "mobile";
-        document.body.classList.remove("device-pc");
-        document.getElementById("btn-dev-mobile").classList.add("active");
-        document.getElementById("btn-dev-pc").classList.remove("active");
-      });
+    async function init() {
+      applyDeviceMode(detectInitialDeviceMode());
 
+      document.getElementById("btn-dev-mobile").addEventListener("click", () => {
+        applyDeviceMode("mobile");
+        renderAll();
+      });
       document.getElementById("btn-dev-pc").addEventListener("click", () => {
-        deviceMode = "pc";
-        document.body.classList.add("device-pc");
-        document.getElementById("btn-dev-pc").classList.add("active");
-        document.getElementById("btn-dev-mobile").classList.remove("active");
+        applyDeviceMode("pc");
+        renderAll();
       });
 
       document.getElementById("btn-land").addEventListener("click", () => {
         currentPark = "land";
-        selectedPlanAttraction = null;
+        showingShort20List = false;
         selectedMainArea = "ALL";
         selectedShortArea = "ALL";
         renderAll();
       });
-
       document.getElementById("btn-sea").addEventListener("click", () => {
         currentPark = "sea";
-        selectedPlanAttraction = null;
+        showingShort20List = false;
         selectedMainArea = "ALL";
         selectedShortArea = "ALL";
         renderAll();
@@ -1756,96 +2021,74 @@
 
       document.getElementById("mode-plan").addEventListener("click", () => {
         currentMode = "plan";
+        renderAll();
+      });
+      document.getElementById("mode-park").addEventListener("click", () => {
+        currentMode = "park";
         showingShort20List = false;
         renderAll();
       });
 
-      document.getElementById("mode-park").addEventListener("click", () => {
-        currentMode = "park";
-        renderAll();
+      document.querySelectorAll(".period-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          currentPeriod = btn.dataset.period;
+          document.querySelectorAll(".period-btn").forEach(b => b.classList.toggle("active", b === btn));
+          renderAll();
+        });
       });
 
-      document.querySelectorAll(".period-btn").forEach((btn) => {
+      document.querySelectorAll(".range-btn").forEach(btn => {
         btn.addEventListener("click", () => {
-          currentPeriod = btn.getAttribute("data-period") || "1w";
-          document.querySelectorAll(".period-btn").forEach((b) => b.classList.remove("active"));
-          btn.classList.add("active");
+          currentRangeHours = Number(btn.dataset.hours) || 3;
+          document.querySelectorAll(".range-btn").forEach(b => b.classList.toggle("active", b === btn));
           renderAll();
         });
       });
 
       document.getElementById("btn-ticket-prev2").addEventListener("click", () => {
         ticketTwoMonthOffset = -1;
-        document.getElementById("btn-ticket-prev2").classList.add("active");
-        document.getElementById("btn-ticket-next2").classList.remove("active");
         renderAll();
       });
-
       document.getElementById("btn-ticket-next2").addEventListener("click", () => {
         ticketTwoMonthOffset = 0;
-        document.getElementById("btn-ticket-next2").classList.add("active");
-        document.getElementById("btn-ticket-prev2").classList.remove("active");
         renderAll();
-      });
-
-      document.getElementById("btn-copy-share").addEventListener("click", async () => {
-        const statusEl = document.getElementById("share-copy-status");
-        if (!latestShareText) return;
-        try {
-          await navigator.clipboard.writeText(latestShareText);
-          statusEl.textContent = "コピーしました！";
-        } catch {
-          statusEl.textContent = "コピーできませんでした";
-        }
-        setTimeout(() => { statusEl.textContent = ""; }, 2500);
       });
 
       document.getElementById("btn-short-20").addEventListener("click", () => {
         showingShort20List = true;
         renderAll();
       });
-
       document.getElementById("btn-back-from-short").addEventListener("click", () => {
         showingShort20List = false;
-        selectedShortArea = "ALL";
         renderAll();
       });
 
-      document.querySelectorAll(".range-btn").forEach((btn) => {
-        btn.addEventListener("click", () => {
-          currentRangeHours = Number(btn.getAttribute("data-hours") || 3);
-          document.querySelectorAll(".range-btn").forEach((b) => b.classList.remove("active"));
-          btn.classList.add("active");
-          renderAll();
-        });
+      document.getElementById("btn-copy-share").addEventListener("click", async () => {
+        const statusEl = document.getElementById("share-copy-status");
+        try {
+          await navigator.clipboard.writeText(latestShareText);
+          statusEl.textContent = "コピーしました！";
+          setTimeout(() => { statusEl.textContent = ""; }, 2500);
+        } catch (e) {
+          statusEl.textContent = "コピーできませんでした";
+        }
       });
-    }
 
-    async function init() {
-      bindEvents();
-      const noticeEl = document.getElementById("status-notice");
-
-      await loadTicketPricesJson();
+      await loadTicketPrices();
 
       try {
-        const res = await fetch(DATA_URL, { cache: "no-store" });
+        const res = await fetch(`${DATA_URL}?t=${Date.now()}`);
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        const raw = await res.json();
-        const list = Array.isArray(raw) ? raw : Array.isArray(raw?.logs) ? raw.logs : [];
-        allLogs = list.filter((s) => {
-          const d = parseDateSafe(s?.fetched_at);
-          return d && d.getTime() >= START_FILTER_TS;
-        });
-        if (!allLogs.length) {
-          allLogs = list;
-        }
-      } catch (e) {
-        console.warn("wait_time_logs.json の読み込みに失敗:", e);
+        const json = await res.json();
+        allLogs = Array.isArray(json) ? json : [];
+        renderAll();
+      } catch (err) {
+        document.getElementById("log-meta-small").textContent = "読み込みエラー";
+        const noticeEl = document.getElementById("status-notice");
         noticeEl.style.display = "block";
-        noticeEl.textContent = "待ち時間ログの読み込みに失敗したため、表示できるデータのみで動作しています。";
+        noticeEl.textContent = `JSONの読み込みに失敗しました（${err.message}）。`;
+        renderTicketTwoMonthCalendar([], new Date());
       }
-
-      renderAll();
     }
 
     init();
