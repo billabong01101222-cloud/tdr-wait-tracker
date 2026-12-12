@@ -5,6 +5,7 @@
 
 from __future__ import annotations
 
+import calendar
 import datetime as dt
 import json
 import os
@@ -61,6 +62,13 @@ def parse_price(text: str) -> int | None:
     return None
 
 
+def is_valid_date(year: int, month: int, day: int) -> bool:
+    if not (1 <= month <= 12):
+        return False
+    _, max_day = calendar.monthrange(year, month)
+    return 1 <= day <= max_day
+
+
 def extract_prices_from_tables(html: str) -> dict[str, int]:
     results: dict[str, int] = {}
 
@@ -87,8 +95,10 @@ def extract_prices_from_tables(html: str) -> dict[str, int]:
             year = int(ym_matches[-1][0])
             month = int(ym_matches[-1][1])
 
-        if not year or not month:
+        if not year or not month or not (1 <= month <= 12):
             continue
+
+        _, max_day = calendar.monthrange(year, month)
 
         for tr in tbl.find_all("tr"):
             for cell in tr.find_all(["td", "th"]):
@@ -103,7 +113,7 @@ def extract_prices_from_tables(html: str) -> dict[str, int]:
                 day_matches = re.findall(r"(?<!\d)(\d{1,2})(?!\d)", cell_text)
                 for d_str in day_matches:
                     d_num = int(d_str)
-                    if 1 <= d_num <= 31:
+                    if 1 <= d_num <= max_day:
                         key = f"{year}-{month:02d}-{d_num:02d}"
                         if key not in results:
                             results[key] = price
@@ -118,18 +128,25 @@ def load_existing_prices(path: str) -> dict[str, int]:
     try:
         with open(path, "r", encoding="utf-8") as f:
             data = json.load(f)
+
+        raw_prices: dict[str, object] | None = None
         if isinstance(data, dict) and isinstance(data.get("prices"), dict):
-            return {
-                str(k): int(v)
-                for k, v in data["prices"].items()
-                if re.match(r"^\d{4}-\d{2}-\d{2}$", str(k)) and isinstance(v, int)
-            }
-        if isinstance(data, dict):
-            return {
-                str(k): int(v)
-                for k, v in data.items()
-                if re.match(r"^\d{4}-\d{2}-\d{2}$", str(k)) and isinstance(v, int)
-            }
+            raw_prices = data["prices"]
+        elif isinstance(data, dict):
+            raw_prices = data
+
+        if raw_prices is None:
+            return {}
+
+        cleaned: dict[str, int] = {}
+        for k, v in raw_prices.items():
+            m = re.match(r"^(\d{4})-(\d{2})-(\d{2})$", str(k))
+            if not m or not isinstance(v, int):
+                continue
+            y_val, m_val, d_val = int(m.group(1)), int(m.group(2)), int(m.group(3))
+            if is_valid_date(y_val, m_val, d_val):
+                cleaned[f"{y_val}-{m_val:02d}-{d_val:02d}"] = v
+        return cleaned
     except Exception as e:
         print(f"[WARN] 既存 {path} の読み込みに失敗しました: {e}")
     return {}
