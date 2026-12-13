@@ -738,7 +738,7 @@
     <div class="fixed-header-inner">
       <div class="header-left">
         <h1 class="header-title">ディズニーリゾートを120％楽しもう！</h1>
-        <div id="today-hours" class="header-hours-inline">🕘 12/10(木) 開園時間：9:00〜21:00</div>
+        <div id="today-hours" class="header-hours-inline">🕘 12/13(日) 開園時間：9:00〜21:00</div>
       </div>
       <div class="device-switch" role="group" aria-label="表示サイズ切替">
         <button id="btn-dev-mobile" class="device-btn active" type="button">📱 スマホ</button>
@@ -917,8 +917,9 @@
     const DATA_URL = "./data/wait_time_logs.json";
     const TICKET_PRICES_URL = "./data/ticket_prices.json";
 
-    // 夕方ごろのピークが約90%になるよう調整した混雑率係数
-    const CONGESTION_COEFFICIENT = 0.11;
+    // 年末繁忙期（12/12〜12/13等のピーク帯）で90%前後を目安とし、100%超えを防ぐ係数＆上限
+    const CONGESTION_COEFFICIENT = 0.068;
+    const MAX_CONGESTION_CAP = 95.0;
     const START_FILTER_TS = new Date("2026-12-09T09:00:00+09:00").getTime();
 
     const DEFAULT_OPENING_HOURS = {
@@ -1107,7 +1108,6 @@
       const daysInMonth = lastDay.getDate();
       const todayKey = toDateKey(baseDate);
 
-      // その日のログ平均混雑率（存在する場合）
       const dayRateMap = new Map();
       for (const s of parkLogs) {
         const sd = parseDateSafe(s.fetched_at);
@@ -1331,7 +1331,62 @@
       if (normalCount === 0) return 0;
       const countFactor = 0.9 + Math.min(normalCount, 30) * 0.008;
       const raw = totalWait * CONGESTION_COEFFICIENT * countFactor;
-      return Number(Math.min(100, raw).toFixed(1));
+      return Number(Math.min(MAX_CONGESTION_CAP, raw).toFixed(1));
+    }
+
+    /**
+     * パレードや一時的な待ち時間低下による「不自然な急落」を前後時間帯で補間する。
+     * 同じ日（または同一の開園時間帯）で前後1〜2コマ（30分〜1時間）に高い滞留があるのに、
+     * 該当コマだけ急に落ち込んでいる場合、前後補間値へ寄せる（最大75%補間で元の流れも残す）。
+     */
+    function smoothCongestionWithInterpolation(rawSeries, slots) {
+      if (!Array.isArray(rawSeries) || rawSeries.length === 0) return [];
+      const n = rawSeries.length;
+      const smoothed = rawSeries.slice();
+
+      for (let i = 0; i < n; i++) {
+        const cur = rawSeries[i];
+        const slotDate = slots[i];
+        if (!slotDate) continue;
+
+        const sameDayKey = toDateKey(slotDate);
+        const neighbors = [];
+
+        for (let offset = -2; offset <= 2; offset++) {
+          if (offset === 0) continue;
+          const j = i + offset;
+          if (j < 0 || j >= n) continue;
+          const otherDate = slots[j];
+          if (!otherDate || toDateKey(otherDate) !== sameDayKey) continue;
+          const val = rawSeries[j];
+          if (typeof val === "number" && val > 0) {
+            neighbors.push({ offset: Math.abs(offset), val });
+          }
+        }
+
+        if (neighbors.length === 0) continue;
+
+        // 近いコマほど重みを高くした前後平均（ローカル基準線）
+        let weightSum = 0;
+        let weightedValSum = 0;
+        for (const nb of neighbors) {
+          const w = nb.offset === 1 ? 2.0 : 1.0;
+          weightSum += w;
+          weightedValSum += nb.val * w;
+        }
+        const localBaseline = weightedValSum / weightSum;
+
+        // 前後基準がしっかりあるのに現在値だけ大きく乖離（例：基準より12pt以上かつ22%以上低い）している場合
+        const dropDiff = localBaseline - cur;
+        const dropRatio = localBaseline > 0 ? dropDiff / localBaseline : 0;
+
+        if (localBaseline >= 35 && dropDiff >= 12 && dropRatio >= 0.22) {
+          const interpolated = cur + dropDiff * 0.75;
+          smoothed[i] = Number(Math.min(MAX_CONGESTION_CAP, interpolated).toFixed(1));
+        }
+      }
+
+      return smoothed;
     }
 
     function getAttractionWaitZero(snap, name) {
@@ -1421,7 +1476,7 @@
         includeDateInLabel ? formatMonthDayTime(d) : formatTimeHM(d)
       );
 
-      const congestionSeries = slots.map(slot => {
+      const rawCongestionSeries = slots.map(slot => {
         let best = null;
         let minDiff = Infinity;
         for (const s of logs) {
@@ -1435,6 +1490,8 @@
         }
         return best ? calcCongestionRate(best) : 0;
       });
+
+      const congestionSeries = smoothCongestionWithInterpolation(rawCongestionSeries, slots);
 
       let attractionSeries = [];
       if (selectedAttr && featured.includes(selectedAttr)) {
@@ -1628,6 +1685,8 @@
           type: "linear",
           position: "left",
           beginAtZero: true,
+          suggestedMax: 100,
+          max: 100,
           title: { display: true, text: "混雑率（%）", color: "#0284c7", font: { weight: "bold", size: 11 } },
           ticks: { color: "#0284c7", font: { size: 10 } }
         }
