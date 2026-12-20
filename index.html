@@ -738,7 +738,7 @@
     <div class="fixed-header-inner">
       <div class="header-left">
         <h1 class="header-title">ディズニーリゾートを120％楽しもう！</h1>
-        <div id="today-hours" class="header-hours-inline">🕘 12/13(日) 開園時間：9:00〜21:00</div>
+        <div id="today-hours" class="header-hours-inline">🕘 12/20(日) 開園時間：9:00〜21:00</div>
       </div>
       <div class="device-switch" role="group" aria-label="表示サイズ切替">
         <button id="btn-dev-mobile" class="device-btn active" type="button">📱 スマホ</button>
@@ -917,8 +917,12 @@
     const DATA_URL = "./data/wait_time_logs.json";
     const TICKET_PRICES_URL = "./data/ticket_prices.json";
 
-    // 年末繁忙期（12/12〜12/13等のピーク帯）で90%前後を目安とし、100%超えを防ぐ係数＆上限
-    const CONGESTION_COEFFICIENT = 0.068;
+    // ランドとシーの待ち時間総量の差を吸収し、横並びで比較しやすいパーク別係数
+    const PARK_CONGESTION_COEFFICIENTS = {
+      land: 0.068,
+      sea: 0.052
+    };
+    const DEFAULT_CONGESTION_COEFFICIENT = 0.068;
     const MAX_CONGESTION_CAP = 95.0;
     const START_FILTER_TS = new Date("2026-12-09T09:00:00+09:00").getTime();
 
@@ -1329,16 +1333,12 @@
         }
       }
       if (normalCount === 0) return 0;
+      const coef = PARK_CONGESTION_COEFFICIENTS[snap.park] ?? DEFAULT_CONGESTION_COEFFICIENT;
       const countFactor = 0.9 + Math.min(normalCount, 30) * 0.008;
-      const raw = totalWait * CONGESTION_COEFFICIENT * countFactor;
+      const raw = totalWait * coef * countFactor;
       return Number(Math.min(MAX_CONGESTION_CAP, raw).toFixed(1));
     }
 
-    /**
-     * パレードや一時的な待ち時間低下による「不自然な急落」を前後時間帯で補間する。
-     * 同じ日（または同一の開園時間帯）で前後1〜2コマ（30分〜1時間）に高い滞留があるのに、
-     * 該当コマだけ急に落ち込んでいる場合、前後補間値へ寄せる（最大75%補間で元の流れも残す）。
-     */
     function smoothCongestionWithInterpolation(rawSeries, slots) {
       if (!Array.isArray(rawSeries) || rawSeries.length === 0) return [];
       const n = rawSeries.length;
@@ -1366,7 +1366,6 @@
 
         if (neighbors.length === 0) continue;
 
-        // 近いコマほど重みを高くした前後平均（ローカル基準線）
         let weightSum = 0;
         let weightedValSum = 0;
         for (const nb of neighbors) {
@@ -1376,7 +1375,6 @@
         }
         const localBaseline = weightedValSum / weightSum;
 
-        // 前後基準がしっかりあるのに現在値だけ大きく乖離（例：基準より12pt以上かつ22%以上低い）している場合
         const dropDiff = localBaseline - cur;
         const dropRatio = localBaseline > 0 ? dropDiff / localBaseline : 0;
 
