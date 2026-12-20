@@ -1297,7 +1297,7 @@
       }
     };
 
-    // 各日の棒グラフ群の下に日付（M/D）をまとめて描画するプラグイン
+    // 各日の棒グラフ群の下に日付（M/D）を混雑率と同じ紫（#7c3aed）でまとめて描画するプラグイン
     const dayGroupLabelsPlugin = {
       id: "dayGroupLabels",
       afterDraw(chart, args, pluginOptions) {
@@ -1310,7 +1310,7 @@
 
         ctx.save();
         ctx.font = '800 10.5px "Zen Maru Gothic", "M PLUS Rounded 1c", sans-serif';
-        ctx.fillStyle = "#0f172a";
+        ctx.fillStyle = "#7c3aed";
         ctx.textAlign = "center";
         ctx.textBaseline = "top";
 
