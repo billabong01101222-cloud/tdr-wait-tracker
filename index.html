@@ -814,7 +814,7 @@
           </div>
         </div>
 
-        <canvas id="planComboChart" height="220"></canvas>
+        <canvas id="planComboChart" height="225"></canvas>
 
         <div style="margin-top: 10px;">
           <div style="font-size: 11px; font-weight: 800; color: var(--muted);">
@@ -1309,19 +1309,18 @@
         if (!ctx || !chartArea || !xScale) return;
 
         ctx.save();
-        ctx.font = '800 11px "Zen Maru Gothic", "M PLUS Rounded 1c", sans-serif';
+        ctx.font = '800 10.5px "Zen Maru Gothic", "M PLUS Rounded 1c", sans-serif';
         ctx.fillStyle = "#0f172a";
         ctx.textAlign = "center";
         ctx.textBaseline = "top";
 
-        const yPos = chartArea.bottom + 18;
+        const yPos = chartArea.bottom + 24;
         for (const g of groups) {
           const xStart = xScale.getPixelForValue(g.startIdx);
           const xEnd = xScale.getPixelForValue(g.endIdx);
-          const centerX = (xStart + xEnd) / 2;
-          if (centerX >= chartArea.left - 10 && centerX <= chartArea.right + 10) {
-            ctx.fillText(g.dateLabel, centerX, yPos);
-          }
+          let centerX = (xStart + xEnd) / 2;
+          centerX = Math.max(chartArea.left + 16, Math.min(chartArea.right - 16, centerX));
+          ctx.fillText(g.dateLabel, centerX, yPos);
         }
         ctx.restore();
       }
@@ -1676,11 +1675,13 @@
       );
 
       const dayGroups = computeDayGroups(slots, congestionSeries);
+      // 1週間以下は「開始・終了」、2週間以上は重なり防止のため「開始」のみ表示
+      const showEndTick = currentPeriod === "1d" || currentPeriod === "3d" || currentPeriod === "1w";
       const boundaryTickMap = new Map();
       for (const g of dayGroups) {
-        boundaryTickMap.set(g.startIdx, formatTimeHM(slots[g.startIdx]));
-        if (g.endIdx !== g.startIdx) {
-          boundaryTickMap.set(g.endIdx, formatTimeHM(slots[g.endIdx]));
+        boundaryTickMap.set(g.startIdx, { text: formatTimeHM(slots[g.startIdx]), role: "start" });
+        if (showEndTick && g.endIdx !== g.startIdx) {
+          boundaryTickMap.set(g.endIdx, { text: formatTimeHM(slots[g.endIdx]), role: "end" });
         }
       }
 
@@ -1741,9 +1742,17 @@
             autoSkip: false,
             maxRotation: 0,
             minRotation: 0,
-            padding: 4,
-            font: { size: 9.5, weight: "700" },
+            padding: 6,
+            font: { size: 8.5, weight: "700" },
             color: "#475569",
+            align(ctx) {
+              if (currentPeriod === "1d") {
+                return ctx.index === 0 ? "start" : "end";
+              }
+              const info = boundaryTickMap.get(ctx.index);
+              if (!info) return "center";
+              return info.role === "start" ? "start" : "end";
+            },
             callback(value, index) {
               if (currentPeriod === "1d") {
                 if (index === 0 || index === slots.length - 1) {
@@ -1751,7 +1760,8 @@
                 }
                 return "";
               }
-              return boundaryTickMap.get(index) || "";
+              const info = boundaryTickMap.get(index);
+              return info ? info.text : "";
             }
           }
         },
@@ -1787,7 +1797,8 @@
           responsive: true,
           layout: {
             padding: {
-              bottom: currentPeriod === "1d" ? 6 : 26
+              right: 12,
+              bottom: currentPeriod === "1d" ? 8 : 34
             }
           },
           interaction: { mode: "index", intersect: false },
