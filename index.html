@@ -814,7 +814,7 @@
           </div>
         </div>
 
-        <canvas id="planComboChart" height="195"></canvas>
+        <canvas id="planComboChart" height="220"></canvas>
 
         <div style="margin-top: 10px;">
           <div style="font-size: 11px; font-weight: 800; color: var(--muted);">
@@ -917,7 +917,6 @@
     const DATA_URL = "./data/wait_time_logs.json";
     const TICKET_PRICES_URL = "./data/ticket_prices.json";
 
-    // ランドとシーの待ち時間総量の差を吸収し、横並びで比較しやすいパーク別係数
     const PARK_CONGESTION_COEFFICIENTS = {
       land: 0.068,
       sea: 0.052
@@ -1053,7 +1052,7 @@
     let selectedShortArea = "ALL";
     let deviceMode = "mobile";
     let latestShareText = "";
-    let ticketTwoMonthOffset = 0; // 0: 今月〜翌月 / -1: 前月〜今月
+    let ticketTwoMonthOffset = 0;
     let selectedTicketDateKey = null;
 
     let planChartInstance = null;
@@ -1064,6 +1063,10 @@
       const m = String(d.getMonth() + 1).padStart(2, "0");
       const day = String(d.getDate()).padStart(2, "0");
       return `${y}-${m}-${day}`;
+    }
+
+    function toShortDateLabel(d) {
+      return `${d.getMonth() + 1}/${d.getDate()}`;
     }
 
     function getTicketPriceForDate(d) {
@@ -1293,6 +1296,58 @@
         ctx.restore();
       }
     };
+
+    // 各日の棒グラフ群の下に日付（M/D）をまとめて描画するプラグイン
+    const dayGroupLabelsPlugin = {
+      id: "dayGroupLabels",
+      afterDraw(chart, args, pluginOptions) {
+        const groups = pluginOptions?.dayGroups;
+        if (!Array.isArray(groups) || groups.length === 0) return;
+
+        const { ctx, chartArea, scales } = chart;
+        const xScale = scales?.x;
+        if (!ctx || !chartArea || !xScale) return;
+
+        ctx.save();
+        ctx.font = '800 11px "Zen Maru Gothic", "M PLUS Rounded 1c", sans-serif';
+        ctx.fillStyle = "#0f172a";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "top";
+
+        const yPos = chartArea.bottom + 18;
+        for (const g of groups) {
+          const xStart = xScale.getPixelForValue(g.startIdx);
+          const xEnd = xScale.getPixelForValue(g.endIdx);
+          const centerX = (xStart + xEnd) / 2;
+          if (centerX >= chartArea.left - 10 && centerX <= chartArea.right + 10) {
+            ctx.fillText(g.dateLabel, centerX, yPos);
+          }
+        }
+        ctx.restore();
+      }
+    };
+
+    function computeDayGroups(slots, values) {
+      const map = new Map();
+      for (let i = 0; i < slots.length; i++) {
+        const d = slots[i];
+        if (!d) continue;
+        const hasVal = typeof values[i] === "number" && values[i] > 0;
+        if (!hasVal) continue;
+        const key = toDateKey(d);
+        if (!map.has(key)) {
+          map.set(key, {
+            key,
+            dateLabel: toShortDateLabel(d),
+            startIdx: i,
+            endIdx: i
+          });
+        } else {
+          map.get(key).endIdx = i;
+        }
+      }
+      return [...map.values()];
+    }
 
     function detectInitialDeviceMode() {
       return "mobile";
@@ -1620,6 +1675,15 @@
         currentPeriod !== "1d"
       );
 
+      const dayGroups = computeDayGroups(slots, congestionSeries);
+      const boundaryTickMap = new Map();
+      for (const g of dayGroups) {
+        boundaryTickMap.set(g.startIdx, formatTimeHM(slots[g.startIdx]));
+        if (g.endIdx !== g.startIdx) {
+          boundaryTickMap.set(g.endIdx, formatTimeHM(slots[g.endIdx]));
+        }
+      }
+
       const barColors = slots.map(d => getTimeOfDayStyle(d).fill);
       const barBorders = slots.map(d => getTimeOfDayStyle(d).border);
 
@@ -1672,11 +1736,23 @@
 
       const scales = {
         x: {
+          grid: { display: false },
           ticks: {
-            maxRotation: 40,
-            autoSkip: true,
-            maxTicksLimit: 10,
-            font: { size: 10 }
+            autoSkip: false,
+            maxRotation: 0,
+            minRotation: 0,
+            padding: 4,
+            font: { size: 9.5, weight: "700" },
+            color: "#475569",
+            callback(value, index) {
+              if (currentPeriod === "1d") {
+                if (index === 0 || index === slots.length - 1) {
+                  return slots[index] ? formatTimeHM(slots[index]) : "";
+                }
+                return "";
+              }
+              return boundaryTickMap.get(index) || "";
+            }
           }
         },
         y: {
@@ -1706,13 +1782,29 @@
       if (planChartInstance) planChartInstance.destroy();
       planChartInstance = new Chart(document.getElementById("planComboChart").getContext("2d"), {
         data: { labels, datasets },
-        plugins: [timeOfDayBandsPlugin],
+        plugins: [timeOfDayBandsPlugin, dayGroupLabelsPlugin],
         options: {
           responsive: true,
+          layout: {
+            padding: {
+              bottom: currentPeriod === "1d" ? 6 : 26
+            }
+          },
           interaction: { mode: "index", intersect: false },
           plugins: {
             timeOfDayBands: { slotDates: slots },
-            legend: { position: "top", labels: { boxWidth: 12, font: { size: 11 } } }
+            dayGroupLabels: { dayGroups: currentPeriod === "1d" ? [] : dayGroups },
+            legend: { position: "top", labels: { boxWidth: 12, font: { size: 11 } } },
+            tooltip: {
+              callbacks: {
+                title(items) {
+                  if (!items || items.length === 0) return "";
+                  const idx = items[0].dataIndex;
+                  const d = slots[idx];
+                  return d ? `${formatDateWithWeekday(d)} ${formatTimeHM(d)}` : "";
+                }
+              }
+            }
           },
           scales
         }
