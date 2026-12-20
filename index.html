@@ -838,7 +838,7 @@
         </div>
         <div id="ticket-two-month-grid" class="two-month-grid"></div>
         <div style="margin-top: 6px; font-size: 10px; color: var(--muted); font-weight: 700;">
-          ※1デーパスポート大人料金は ./data/ticket_prices.json のデータをもとに表示しています（未登録日は「-」表示）。
+          ※1デーパスポート大人料金は ./data/ticket_prices.json を優先表示し、未登録日は曜日・時期からの自動目安（~付き）を表示しています。
         </div>
       </div>
     </section>
@@ -1069,10 +1069,26 @@
       return `${d.getMonth() + 1}/${d.getDate()}`;
     }
 
+    // JSONに無い日だけ自動で埋める簡易目安（2026年10月改定レンジ基準）
+    function estimateFallbackTicketPrice(d) {
+      const dow = d.getDay();
+      const m = d.getMonth() + 1;
+      const day = d.getDate();
+
+      if ((m === 12 && day >= 25) || (m === 1 && day <= 3)) return 11900; // 年末年始
+      if (dow === 6) return 11900; // 土曜
+      if (dow === 0) return 10900; // 日曜
+      if (m === 1 || m === 2) return 9900; // 1〜2月の平日
+      return 10900; // 通常平日
+    }
+
     function getTicketPriceForDate(d) {
       const key = toDateKey(d);
       const val = ticketPricesMap[key];
-      return typeof val === "number" && !Number.isNaN(val) ? val : null;
+      if (typeof val === "number" && !Number.isNaN(val)) {
+        return { price: val, isEstimated: false };
+      }
+      return { price: estimateFallbackTicketPrice(d), isEstimated: true };
     }
 
     function getPriceTierClass(price) {
@@ -1151,12 +1167,12 @@
         const curDate = new Date(year, monthIndex, day);
         const key = toDateKey(curDate);
         const dow = curDate.getDay();
-        const price = getTicketPriceForDate(curDate);
+        const { price, isEstimated } = getTicketPriceForDate(curDate);
         const tier = getPriceTierClass(price);
         const numCls = dow === 0 ? "cal-num sun" : dow === 6 ? "cal-num sat" : "cal-num";
         const isSel = selectedTicketDateKey === key ? " selected" : "";
         const isToday = todayKey === key ? " today-mark" : "";
-        const shortYen = price !== null ? `¥${Math.round(price / 100) / 10}k` : "-";
+        const shortYen = `${isEstimated ? "~" : ""}¥${Math.round(price / 100) / 10}k`;
 
         const rates = dayRateMap.get(key);
         const avgRateText = rates && rates.length > 0
@@ -1164,9 +1180,9 @@
           : "未集計";
 
         cellsHtml += `
-          <td class="cal-day-cell${isSel}${isToday}" data-date-key="${key}" data-price="${price ?? ""}" data-avg-rate="${avgRateText}" data-label="${monthIndex + 1}/${day}(${["日","月","火","水","木","金","土"][dow]})">
+          <td class="cal-day-cell${isSel}${isToday}" data-date-key="${key}" data-price="${price}" data-estimated="${isEstimated ? "1" : "0"}" data-avg-rate="${avgRateText}" data-label="${monthIndex + 1}/${day}(${["日","月","火","水","木","金","土"][dow]})">
             <span class="${numCls}">${day}</span>
-            <span class="cal-price ${tier}">${shortYen}</span>
+            <span class="cal-price ${tier}" style="${isEstimated ? "opacity:0.78;" : ""}">${shortYen}</span>
           </td>
         `;
         dowCursor++;
@@ -1213,7 +1229,10 @@
       if (pickedCell) {
         const lbl = pickedCell.dataset.label;
         const rawPrice = pickedCell.dataset.price;
-        const priceDisplay = rawPrice !== "" ? `¥${Number(rawPrice).toLocaleString()}` : "未登録";
+        const isEst = pickedCell.dataset.estimated === "1";
+        const priceDisplay = rawPrice !== ""
+          ? `¥${Number(rawPrice).toLocaleString()}${isEst ? "（自動目安）" : ""}`
+          : "未登録";
         const rateTxt = pickedCell.dataset.avgRate || "未集計";
         const parkName = currentPark === "land" ? "ランド" : "シー";
         infoEl.innerHTML = `📅 <strong>${lbl}</strong> ／ 1デー目安：<strong>${priceDisplay}</strong> ／ ${parkName}ログ平均混雑率：<strong>${rateTxt}</strong>`;
