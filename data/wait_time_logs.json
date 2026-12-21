@@ -1348105,5 +1348105,1508 @@
         }
       }
     ]
+  },
+  {
+    "fetched_at": "2026-12-22T07:38:18+09:00",
+    "date": "2026-12-22",
+    "month": 12,
+    "hour": 7,
+    "day_of_week": "火",
+    "is_weekend": false,
+    "season": "winter",
+    "park": "land",
+    "source_type": "external_multi_source",
+    "active_sources": [
+      "queue_times",
+      "themeparks"
+    ],
+    "collection_mode": "multi_source_parsed",
+    "total_attractions": 30,
+    "normal_count": 0,
+    "avg_wait_minutes": null,
+    "avg_wait_spread": null,
+    "attractions": [
+      {
+        "attraction_name": "カリブの海賊",
+        "status": "closed",
+        "wait_minutes": null,
+        "sources": [
+          "queue_times",
+          "themeparks"
+        ],
+        "source_count": 0,
+        "wait_min": null,
+        "wait_max": null,
+        "wait_spread": null,
+        "source_details": {
+          "queue_times": {
+            "status": "closed",
+            "wait_minutes": null,
+            "last_updated": "2026-12-21T22:36:17.000Z"
+          },
+          "themeparks": {
+            "status": "closed",
+            "wait_minutes": null,
+            "last_updated": "2026-12-21T12:01:31.547Z"
+          }
+        }
+      },
+      {
+        "attraction_name": "ジャングルクルーズ：ワイルドライフ・エクスペディション",
+        "status": "closed",
+        "wait_minutes": null,
+        "sources": [
+          "queue_times",
+          "themeparks"
+        ],
+        "source_count": 0,
+        "wait_min": null,
+        "wait_max": null,
+        "wait_spread": null,
+        "source_details": {
+          "queue_times": {
+            "status": "closed",
+            "wait_minutes": null,
+            "last_updated": "2026-12-21T22:36:17.000Z"
+          },
+          "themeparks": {
+            "status": "closed",
+            "wait_minutes": null,
+            "last_updated": "2026-12-21T12:01:31.561Z"
+          }
+        }
+      },
+      {
+        "attraction_name": "ウエスタンリバー鉄道",
+        "status": "closed",
+        "wait_minutes": null,
+        "sources": [
+          "queue_times",
+          "themeparks"
+        ],
+        "source_count": 0,
+        "wait_min": null,
+        "wait_max": null,
+        "wait_spread": null,
+        "source_details": {
+          "queue_times": {
+            "status": "closed",
+            "wait_minutes": null,
+            "last_updated": "2026-12-21T22:36:17.000Z"
+          },
+          "themeparks": {
+            "status": "closed",
+            "wait_minutes": null,
+            "last_updated": "2026-12-21T10:31:31.662Z"
+          }
+        }
+      },
+      {
+        "attraction_name": "魅惑のチキルーム：スティッチ・プレゼンツ“アロハ・エ・コモ・マイ！”",
+        "status": "closed",
+        "wait_minutes": null,
+        "sources": [
+          "queue_times",
+          "themeparks"
+        ],
+        "source_count": 0,
+        "wait_min": null,
+        "wait_max": null,
+        "wait_spread": null,
+        "source_details": {
+          "queue_times": {
+            "status": "closed",
+            "wait_minutes": null,
+            "last_updated": "2026-12-21T22:36:17.000Z"
+          },
+          "themeparks": {
+            "status": "closed",
+            "wait_minutes": null,
+            "last_updated": "2026-12-21T11:01:33.471Z"
+          }
+        }
+      },
+      {
+        "attraction_name": "カントリーベア・シアター",
+        "status": "closed",
+        "wait_minutes": null,
+        "sources": [
+          "queue_times",
+          "themeparks"
+        ],
+        "source_count": 0,
+        "wait_min": null,
+        "wait_max": null,
+        "wait_spread": null,
+        "source_details": {
+          "queue_times": {
+            "status": "closed",
+            "wait_minutes": null,
+            "last_updated": "2026-12-21T22:36:17.000Z"
+          },
+          "themeparks": {
+            "status": "closed",
+            "wait_minutes": null,
+            "last_updated": "2026-12-21T11:01:33.486Z"
+          }
+        }
+      },
+      {
+        "attraction_name": "ミッキーのフィルハーマジック",
+        "status": "closed",
+        "wait_minutes": null,
+        "sources": [
+          "queue_times",
+          "themeparks"
+        ],
+        "source_count": 0,
+        "wait_min": null,
+        "wait_max": null,
+        "wait_spread": null,
+        "source_details": {
+          "queue_times": {
+            "status": "closed",
+            "wait_minutes": null,
+            "last_updated": "2026-12-21T22:36:17.000Z"
+          },
+          "themeparks": {
+            "status": "closed",
+            "wait_minutes": null,
+            "last_updated": "2026-12-21T12:01:31.619Z"
+          }
+        }
+      },
+      {
+        "attraction_name": "ホーンテッドマンション",
+        "status": "closed",
+        "wait_minutes": null,
+        "sources": [
+          "queue_times",
+          "themeparks"
+        ],
+        "source_count": 0,
+        "wait_min": null,
+        "wait_max": null,
+        "wait_spread": null,
+        "source_details": {
+          "queue_times": {
+            "status": "closed",
+            "wait_minutes": null,
+            "last_updated": "2026-12-21T22:36:17.000Z"
+          },
+          "themeparks": {
+            "status": "closed",
+            "wait_minutes": null,
+            "last_updated": "2026-12-21T21:01:45.447Z"
+          }
+        }
+      },
+      {
+        "attraction_name": "ビッグサンダー・マウンテン",
+        "status": "closed",
+        "wait_minutes": null,
+        "sources": [
+          "queue_times",
+          "themeparks"
+        ],
+        "source_count": 0,
+        "wait_min": null,
+        "wait_max": null,
+        "wait_spread": null,
+        "source_details": {
+          "queue_times": {
+            "status": "closed",
+            "wait_minutes": null,
+            "last_updated": "2026-12-21T22:36:17.000Z"
+          },
+          "themeparks": {
+            "status": "closed",
+            "wait_minutes": null,
+            "last_updated": "2026-12-21T21:01:45.427Z"
+          }
+        }
+      },
+      {
+        "attraction_name": "ビーバーブラザーズのカヌー探険",
+        "status": "closed",
+        "wait_minutes": null,
+        "sources": [
+          "queue_times",
+          "themeparks"
+        ],
+        "source_count": 0,
+        "wait_min": null,
+        "wait_max": null,
+        "wait_spread": null,
+        "source_details": {
+          "queue_times": {
+            "status": "closed",
+            "wait_minutes": null,
+            "last_updated": "2026-12-21T22:36:17.000Z"
+          },
+          "themeparks": {
+            "status": "closed",
+            "wait_minutes": null,
+            "last_updated": "2026-12-21T07:01:31.347Z"
+          }
+        }
+      },
+      {
+        "attraction_name": "トムソーヤ島いかだ",
+        "status": "closed",
+        "wait_minutes": null,
+        "sources": [
+          "queue_times",
+          "themeparks"
+        ],
+        "source_count": 0,
+        "wait_min": null,
+        "wait_max": null,
+        "wait_spread": null,
+        "source_details": {
+          "queue_times": {
+            "status": "closed",
+            "wait_minutes": null,
+            "last_updated": "2026-12-21T22:36:17.000Z"
+          },
+          "themeparks": {
+            "status": "closed",
+            "wait_minutes": null,
+            "last_updated": "2026-12-21T06:46:31.527Z"
+          }
+        }
+      },
+      {
+        "attraction_name": "スプラッシュ・マウンテン",
+        "status": "closed",
+        "wait_minutes": null,
+        "sources": [
+          "queue_times",
+          "themeparks"
+        ],
+        "source_count": 0,
+        "wait_min": null,
+        "wait_max": null,
+        "wait_spread": null,
+        "source_details": {
+          "queue_times": {
+            "status": "closed",
+            "wait_minutes": null,
+            "last_updated": "2026-12-21T22:36:17.000Z"
+          },
+          "themeparks": {
+            "status": "closed",
+            "wait_minutes": null,
+            "last_updated": "2026-12-21T21:01:45.438Z"
+          }
+        }
+      },
+      {
+        "attraction_name": "プーさんのハニーハント",
+        "status": "closed",
+        "wait_minutes": null,
+        "sources": [
+          "queue_times",
+          "themeparks"
+        ],
+        "source_count": 0,
+        "wait_min": null,
+        "wait_max": null,
+        "wait_spread": null,
+        "source_details": {
+          "queue_times": {
+            "status": "closed",
+            "wait_minutes": null,
+            "last_updated": "2026-12-21T22:36:17.000Z"
+          },
+          "themeparks": {
+            "status": "closed",
+            "wait_minutes": null,
+            "last_updated": "2026-12-21T21:01:45.455Z"
+          }
+        }
+      },
+      {
+        "attraction_name": "白雪姫と七人のこびと",
+        "status": "closed",
+        "wait_minutes": null,
+        "sources": [
+          "queue_times",
+          "themeparks"
+        ],
+        "source_count": 0,
+        "wait_min": null,
+        "wait_max": null,
+        "wait_spread": null,
+        "source_details": {
+          "queue_times": {
+            "status": "closed",
+            "wait_minutes": null,
+            "last_updated": "2026-12-21T22:36:17.000Z"
+          },
+          "themeparks": {
+            "status": "closed",
+            "wait_minutes": null,
+            "last_updated": "2026-12-21T12:01:31.610Z"
+          }
+        }
+      },
+      {
+        "attraction_name": "ピノキオの冒険旅行",
+        "status": "closed",
+        "wait_minutes": null,
+        "sources": [
+          "queue_times",
+          "themeparks"
+        ],
+        "source_count": 0,
+        "wait_min": null,
+        "wait_max": null,
+        "wait_spread": null,
+        "source_details": {
+          "queue_times": {
+            "status": "closed",
+            "wait_minutes": null,
+            "last_updated": "2026-12-21T22:36:17.000Z"
+          },
+          "themeparks": {
+            "status": "closed",
+            "wait_minutes": null,
+            "last_updated": "2026-12-21T12:01:31.630Z"
+          }
+        }
+      },
+      {
+        "attraction_name": "ピーターパン空の旅",
+        "status": "closed",
+        "wait_minutes": null,
+        "sources": [
+          "queue_times",
+          "themeparks"
+        ],
+        "source_count": 0,
+        "wait_min": null,
+        "wait_max": null,
+        "wait_spread": null,
+        "source_details": {
+          "queue_times": {
+            "status": "closed",
+            "wait_minutes": null,
+            "last_updated": "2026-12-21T22:36:17.000Z"
+          },
+          "themeparks": {
+            "status": "closed",
+            "wait_minutes": null,
+            "last_updated": "2026-12-21T12:01:31.601Z"
+          }
+        }
+      },
+      {
+        "attraction_name": "空飛ぶダンボ",
+        "status": "closed",
+        "wait_minutes": null,
+        "sources": [
+          "queue_times",
+          "themeparks"
+        ],
+        "source_count": 0,
+        "wait_min": null,
+        "wait_max": null,
+        "wait_spread": null,
+        "source_details": {
+          "queue_times": {
+            "status": "closed",
+            "wait_minutes": null,
+            "last_updated": "2026-12-21T22:36:17.000Z"
+          },
+          "themeparks": {
+            "status": "closed",
+            "wait_minutes": null,
+            "last_updated": "2026-12-21T12:01:31.639Z"
+          }
+        }
+      },
+      {
+        "attraction_name": "キャッスルカルーセル",
+        "status": "closed",
+        "wait_minutes": null,
+        "sources": [
+          "queue_times",
+          "themeparks"
+        ],
+        "source_count": 0,
+        "wait_min": null,
+        "wait_max": null,
+        "wait_spread": null,
+        "source_details": {
+          "queue_times": {
+            "status": "closed",
+            "wait_minutes": null,
+            "last_updated": "2026-12-21T22:36:17.000Z"
+          },
+          "themeparks": {
+            "status": "closed",
+            "wait_minutes": null,
+            "last_updated": "2026-12-21T12:01:31.649Z"
+          }
+        }
+      },
+      {
+        "attraction_name": "イッツ・ア・スモールワールド",
+        "status": "closed",
+        "wait_minutes": null,
+        "sources": [
+          "queue_times",
+          "themeparks"
+        ],
+        "source_count": 0,
+        "wait_min": null,
+        "wait_max": null,
+        "wait_spread": null,
+        "source_details": {
+          "queue_times": {
+            "status": "closed",
+            "wait_minutes": null,
+            "last_updated": "2026-12-21T22:36:17.000Z"
+          },
+          "themeparks": {
+            "status": "closed",
+            "wait_minutes": null,
+            "last_updated": "2026-12-21T12:01:31.670Z"
+          }
+        }
+      },
+      {
+        "attraction_name": "アリスのティーパーティー",
+        "status": "closed",
+        "wait_minutes": null,
+        "sources": [
+          "queue_times",
+          "themeparks"
+        ],
+        "source_count": 0,
+        "wait_min": null,
+        "wait_max": null,
+        "wait_spread": null,
+        "source_details": {
+          "queue_times": {
+            "status": "closed",
+            "wait_minutes": null,
+            "last_updated": "2026-12-21T22:36:17.000Z"
+          },
+          "themeparks": {
+            "status": "closed",
+            "wait_minutes": null,
+            "last_updated": "2026-12-21T12:01:31.680Z"
+          }
+        }
+      },
+      {
+        "attraction_name": "ミッキーの家とミート・ミッキー",
+        "status": "closed",
+        "wait_minutes": null,
+        "sources": [],
+        "source_count": 0,
+        "wait_min": null,
+        "wait_max": null,
+        "wait_spread": null,
+        "source_details": {
+          "queue_times": null,
+          "themeparks": null
+        }
+      },
+      {
+        "attraction_name": "トゥーンパーク",
+        "status": "closed",
+        "wait_minutes": null,
+        "sources": [
+          "queue_times",
+          "themeparks"
+        ],
+        "source_count": 0,
+        "wait_min": null,
+        "wait_max": null,
+        "wait_spread": null,
+        "source_details": {
+          "queue_times": {
+            "status": "closed",
+            "wait_minutes": null,
+            "last_updated": "2026-12-21T22:36:17.000Z"
+          },
+          "themeparks": {
+            "status": "closed",
+            "wait_minutes": null,
+            "last_updated": "2026-12-21T12:01:31.779Z"
+          }
+        }
+      },
+      {
+        "attraction_name": "ロジャーラビットのカートゥーンスピン",
+        "status": "closed",
+        "wait_minutes": null,
+        "sources": [
+          "queue_times",
+          "themeparks"
+        ],
+        "source_count": 0,
+        "wait_min": null,
+        "wait_max": null,
+        "wait_spread": null,
+        "source_details": {
+          "queue_times": {
+            "status": "closed",
+            "wait_minutes": null,
+            "last_updated": "2026-12-21T22:36:17.000Z"
+          },
+          "themeparks": {
+            "status": "closed",
+            "wait_minutes": null,
+            "last_updated": "2026-12-21T12:01:31.699Z"
+          }
+        }
+      },
+      {
+        "attraction_name": "チップとデールのツリーハウス",
+        "status": "closed",
+        "wait_minutes": null,
+        "sources": [
+          "queue_times",
+          "themeparks"
+        ],
+        "source_count": 0,
+        "wait_min": null,
+        "wait_max": null,
+        "wait_spread": null,
+        "source_details": {
+          "queue_times": {
+            "status": "closed",
+            "wait_minutes": null,
+            "last_updated": "2026-12-21T22:36:17.000Z"
+          },
+          "themeparks": {
+            "status": "closed",
+            "wait_minutes": null,
+            "last_updated": "2026-12-21T12:01:31.721Z"
+          }
+        }
+      },
+      {
+        "attraction_name": "ガジェットのゴーコースター",
+        "status": "closed",
+        "wait_minutes": null,
+        "sources": [
+          "queue_times",
+          "themeparks"
+        ],
+        "source_count": 0,
+        "wait_min": null,
+        "wait_max": null,
+        "wait_spread": null,
+        "source_details": {
+          "queue_times": {
+            "status": "closed",
+            "wait_minutes": null,
+            "last_updated": "2026-12-21T22:36:17.000Z"
+          },
+          "themeparks": {
+            "status": "closed",
+            "wait_minutes": null,
+            "last_updated": "2026-12-21T12:01:31.732Z"
+          }
+        }
+      },
+      {
+        "attraction_name": "スター・ツアーズ：ザ・アドベンチャーズ・コンティニュー",
+        "status": "closed",
+        "wait_minutes": null,
+        "sources": [
+          "queue_times",
+          "themeparks"
+        ],
+        "source_count": 0,
+        "wait_min": null,
+        "wait_max": null,
+        "wait_spread": null,
+        "source_details": {
+          "queue_times": {
+            "status": "closed",
+            "wait_minutes": null,
+            "last_updated": "2026-12-21T22:36:17.000Z"
+          },
+          "themeparks": {
+            "status": "closed",
+            "wait_minutes": null,
+            "last_updated": "2026-12-21T12:01:31.753Z"
+          }
+        }
+      },
+      {
+        "attraction_name": "スティッチ・エンカウンター",
+        "status": "closed",
+        "wait_minutes": null,
+        "sources": [
+          "queue_times",
+          "themeparks"
+        ],
+        "source_count": 0,
+        "wait_min": null,
+        "wait_max": null,
+        "wait_spread": null,
+        "source_details": {
+          "queue_times": {
+            "status": "closed",
+            "wait_minutes": null,
+            "last_updated": "2026-12-21T22:36:17.000Z"
+          },
+          "themeparks": {
+            "status": "closed",
+            "wait_minutes": null,
+            "last_updated": "2026-12-21T10:01:31.440Z"
+          }
+        }
+      },
+      {
+        "attraction_name": "バズ・ライトイヤーのアストロブラスター",
+        "status": "closed",
+        "wait_minutes": null,
+        "sources": [],
+        "source_count": 0,
+        "wait_min": null,
+        "wait_max": null,
+        "wait_spread": null,
+        "source_details": {
+          "queue_times": null,
+          "themeparks": null
+        }
+      },
+      {
+        "attraction_name": "モンスターズ・インク“ライド＆ゴーシーク！”",
+        "status": "closed",
+        "wait_minutes": null,
+        "sources": [
+          "queue_times",
+          "themeparks"
+        ],
+        "source_count": 0,
+        "wait_min": null,
+        "wait_max": null,
+        "wait_spread": null,
+        "source_details": {
+          "queue_times": {
+            "status": "closed",
+            "wait_minutes": null,
+            "last_updated": "2026-12-21T22:36:17.000Z"
+          },
+          "themeparks": {
+            "status": "closed",
+            "wait_minutes": null,
+            "last_updated": "2026-12-21T21:01:45.463Z"
+          }
+        }
+      },
+      {
+        "attraction_name": "美女と野獣“魔法のものがたり”",
+        "status": "closed",
+        "wait_minutes": null,
+        "sources": [
+          "queue_times",
+          "themeparks"
+        ],
+        "source_count": 0,
+        "wait_min": null,
+        "wait_max": null,
+        "wait_spread": null,
+        "source_details": {
+          "queue_times": {
+            "status": "closed",
+            "wait_minutes": null,
+            "last_updated": "2026-12-21T22:36:17.000Z"
+          },
+          "themeparks": {
+            "status": "closed",
+            "wait_minutes": null,
+            "last_updated": "2026-12-21T21:01:45.482Z"
+          }
+        }
+      },
+      {
+        "attraction_name": "ベイマックスのハッピーライド",
+        "status": "closed",
+        "wait_minutes": null,
+        "sources": [
+          "queue_times",
+          "themeparks"
+        ],
+        "source_count": 0,
+        "wait_min": null,
+        "wait_max": null,
+        "wait_spread": null,
+        "source_details": {
+          "queue_times": {
+            "status": "closed",
+            "wait_minutes": null,
+            "last_updated": "2026-12-21T22:36:17.000Z"
+          },
+          "themeparks": {
+            "status": "closed",
+            "wait_minutes": null,
+            "last_updated": "2026-12-21T21:01:45.472Z"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "fetched_at": "2026-12-22T07:38:18+09:00",
+    "date": "2026-12-22",
+    "month": 12,
+    "hour": 7,
+    "day_of_week": "火",
+    "is_weekend": false,
+    "season": "winter",
+    "park": "sea",
+    "source_type": "external_multi_source",
+    "active_sources": [
+      "queue_times",
+      "themeparks"
+    ],
+    "collection_mode": "multi_source_parsed",
+    "total_attractions": 31,
+    "normal_count": 0,
+    "avg_wait_minutes": null,
+    "avg_wait_spread": null,
+    "attractions": [
+      {
+        "attraction_name": "ディズニーシー・トランジットスチーマーライン",
+        "status": "closed",
+        "wait_minutes": null,
+        "sources": [
+          "queue_times",
+          "themeparks"
+        ],
+        "source_count": 0,
+        "wait_min": null,
+        "wait_max": null,
+        "wait_spread": null,
+        "source_details": {
+          "queue_times": {
+            "status": "closed",
+            "wait_minutes": null,
+            "last_updated": "2026-12-21T22:36:17.000Z"
+          },
+          "themeparks": {
+            "status": "closed",
+            "wait_minutes": null,
+            "last_updated": "2026-12-21T11:46:31.372Z"
+          }
+        }
+      },
+      {
+        "attraction_name": "ヴェネツィアン・ゴンドラ",
+        "status": "closed",
+        "wait_minutes": null,
+        "sources": [
+          "queue_times",
+          "themeparks"
+        ],
+        "source_count": 0,
+        "wait_min": null,
+        "wait_max": null,
+        "wait_spread": null,
+        "source_details": {
+          "queue_times": {
+            "status": "closed",
+            "wait_minutes": null,
+            "last_updated": "2026-12-21T22:36:17.000Z"
+          },
+          "themeparks": {
+            "status": "closed",
+            "wait_minutes": null,
+            "last_updated": "2026-12-21T12:01:31.879Z"
+          }
+        }
+      },
+      {
+        "attraction_name": "フォートレス・エクスプロレーション",
+        "status": "closed",
+        "wait_minutes": null,
+        "sources": [
+          "queue_times",
+          "themeparks"
+        ],
+        "source_count": 0,
+        "wait_min": null,
+        "wait_max": null,
+        "wait_spread": null,
+        "source_details": {
+          "queue_times": {
+            "status": "closed",
+            "wait_minutes": null,
+            "last_updated": "2026-12-21T22:36:17.000Z"
+          },
+          "themeparks": {
+            "status": "closed",
+            "wait_minutes": null,
+            "last_updated": "2026-12-21T12:01:32.017Z"
+          }
+        }
+      },
+      {
+        "attraction_name": "“レオナルドチャレンジ”",
+        "status": "closed",
+        "wait_minutes": null,
+        "sources": [
+          "queue_times",
+          "themeparks"
+        ],
+        "source_count": 0,
+        "wait_min": null,
+        "wait_max": null,
+        "wait_spread": null,
+        "source_details": {
+          "queue_times": {
+            "status": "closed",
+            "wait_minutes": null,
+            "last_updated": "2026-12-21T22:36:17.000Z"
+          },
+          "themeparks": {
+            "status": "closed",
+            "wait_minutes": null,
+            "last_updated": "2026-12-21T08:01:31.380Z"
+          }
+        }
+      },
+      {
+        "attraction_name": "トイ・ストーリー・マニア！",
+        "status": "closed",
+        "wait_minutes": null,
+        "sources": [
+          "queue_times",
+          "themeparks"
+        ],
+        "source_count": 0,
+        "wait_min": null,
+        "wait_max": null,
+        "wait_spread": null,
+        "source_details": {
+          "queue_times": {
+            "status": "closed",
+            "wait_minutes": null,
+            "last_updated": "2026-12-21T22:36:17.000Z"
+          },
+          "themeparks": {
+            "status": "closed",
+            "wait_minutes": null,
+            "last_updated": "2026-12-21T21:01:45.490Z"
+          }
+        }
+      },
+      {
+        "attraction_name": "タワー・オブ・テラー",
+        "status": "closed",
+        "wait_minutes": null,
+        "sources": [
+          "queue_times",
+          "themeparks"
+        ],
+        "source_count": 0,
+        "wait_min": null,
+        "wait_max": null,
+        "wait_spread": null,
+        "source_details": {
+          "queue_times": {
+            "status": "closed",
+            "wait_minutes": null,
+            "last_updated": "2026-12-21T22:36:17.000Z"
+          },
+          "themeparks": {
+            "status": "closed",
+            "wait_minutes": null,
+            "last_updated": "2026-12-21T21:01:45.533Z"
+          }
+        }
+      },
+      {
+        "attraction_name": "センター・オブ・ジ・アース",
+        "status": "closed",
+        "wait_minutes": null,
+        "sources": [
+          "queue_times",
+          "themeparks"
+        ],
+        "source_count": 0,
+        "wait_min": null,
+        "wait_max": null,
+        "wait_spread": null,
+        "source_details": {
+          "queue_times": {
+            "status": "closed",
+            "wait_minutes": null,
+            "last_updated": "2026-12-21T22:36:17.000Z"
+          },
+          "themeparks": {
+            "status": "closed",
+            "wait_minutes": null,
+            "last_updated": "2026-12-21T21:01:45.516Z"
+          }
+        }
+      },
+      {
+        "attraction_name": "海底2万マイル",
+        "status": "closed",
+        "wait_minutes": null,
+        "sources": [
+          "queue_times",
+          "themeparks"
+        ],
+        "source_count": 0,
+        "wait_min": null,
+        "wait_max": null,
+        "wait_spread": null,
+        "source_details": {
+          "queue_times": {
+            "status": "closed",
+            "wait_minutes": null,
+            "last_updated": "2026-12-21T22:36:17.000Z"
+          },
+          "themeparks": {
+            "status": "closed",
+            "wait_minutes": null,
+            "last_updated": "2026-12-21T12:01:31.861Z"
+          }
+        }
+      },
+      {
+        "attraction_name": "タートル・トーク",
+        "status": "closed",
+        "wait_minutes": null,
+        "sources": [
+          "queue_times",
+          "themeparks"
+        ],
+        "source_count": 0,
+        "wait_min": null,
+        "wait_max": null,
+        "wait_spread": null,
+        "source_details": {
+          "queue_times": {
+            "status": "closed",
+            "wait_minutes": null,
+            "last_updated": "2026-12-21T22:36:17.000Z"
+          },
+          "themeparks": {
+            "status": "closed",
+            "wait_minutes": null,
+            "last_updated": "2026-12-21T12:01:32.027Z"
+          }
+        }
+      },
+      {
+        "attraction_name": "ニモ＆フレンズ・シーライダー",
+        "status": "closed",
+        "wait_minutes": null,
+        "sources": [
+          "queue_times",
+          "themeparks"
+        ],
+        "source_count": 0,
+        "wait_min": null,
+        "wait_max": null,
+        "wait_spread": null,
+        "source_details": {
+          "queue_times": {
+            "status": "closed",
+            "wait_minutes": null,
+            "last_updated": "2026-12-21T22:36:17.000Z"
+          },
+          "themeparks": {
+            "status": "closed",
+            "wait_minutes": null,
+            "last_updated": "2026-12-21T12:01:32.038Z"
+          }
+        }
+      },
+      {
+        "attraction_name": "ディズニーシー・エレクトリックレールウェイ",
+        "status": "closed",
+        "wait_minutes": null,
+        "sources": [
+          "queue_times",
+          "themeparks"
+        ],
+        "source_count": 0,
+        "wait_min": null,
+        "wait_max": null,
+        "wait_spread": null,
+        "source_details": {
+          "queue_times": {
+            "status": "closed",
+            "wait_minutes": null,
+            "last_updated": "2026-12-21T22:36:17.000Z"
+          },
+          "themeparks": {
+            "status": "closed",
+            "wait_minutes": null,
+            "last_updated": "2026-12-21T12:01:31.899Z"
+          }
+        }
+      },
+      {
+        "attraction_name": "アクアトピア",
+        "status": "closed",
+        "wait_minutes": null,
+        "sources": [],
+        "source_count": 0,
+        "wait_min": null,
+        "wait_max": null,
+        "wait_spread": null,
+        "source_details": {
+          "queue_times": null,
+          "themeparks": null
+        }
+      },
+      {
+        "attraction_name": "インディ・ジョーンズ・アドベンチャー：クリスタルスカルの魔宮",
+        "status": "closed",
+        "wait_minutes": null,
+        "sources": [
+          "queue_times",
+          "themeparks"
+        ],
+        "source_count": 0,
+        "wait_min": null,
+        "wait_max": null,
+        "wait_spread": null,
+        "source_details": {
+          "queue_times": {
+            "status": "closed",
+            "wait_minutes": null,
+            "last_updated": "2026-12-21T22:36:17.000Z"
+          },
+          "themeparks": {
+            "status": "closed",
+            "wait_minutes": null,
+            "last_updated": "2026-12-21T21:01:45.507Z"
+          }
+        }
+      },
+      {
+        "attraction_name": "レイジングスピリッツ",
+        "status": "closed",
+        "wait_minutes": null,
+        "sources": [
+          "queue_times",
+          "themeparks"
+        ],
+        "source_count": 0,
+        "wait_min": null,
+        "wait_max": null,
+        "wait_spread": null,
+        "source_details": {
+          "queue_times": {
+            "status": "closed",
+            "wait_minutes": null,
+            "last_updated": "2026-12-21T22:36:17.000Z"
+          },
+          "themeparks": {
+            "status": "closed",
+            "wait_minutes": null,
+            "last_updated": "2026-12-21T21:01:45.525Z"
+          }
+        }
+      },
+      {
+        "attraction_name": "シンドバッド・ストーリーブック・ヴォヤッジ",
+        "status": "closed",
+        "wait_minutes": null,
+        "sources": [
+          "queue_times",
+          "themeparks"
+        ],
+        "source_count": 0,
+        "wait_min": null,
+        "wait_max": null,
+        "wait_spread": null,
+        "source_details": {
+          "queue_times": {
+            "status": "closed",
+            "wait_minutes": null,
+            "last_updated": "2026-12-21T22:36:17.000Z"
+          },
+          "themeparks": {
+            "status": "closed",
+            "wait_minutes": null,
+            "last_updated": "2026-12-21T12:01:31.908Z"
+          }
+        }
+      },
+      {
+        "attraction_name": "ジャスミンのフライングカーペット",
+        "status": "closed",
+        "wait_minutes": null,
+        "sources": [
+          "queue_times",
+          "themeparks"
+        ],
+        "source_count": 0,
+        "wait_min": null,
+        "wait_max": null,
+        "wait_spread": null,
+        "source_details": {
+          "queue_times": {
+            "status": "closed",
+            "wait_minutes": null,
+            "last_updated": "2026-12-21T22:36:17.000Z"
+          },
+          "themeparks": {
+            "status": "closed",
+            "wait_minutes": null,
+            "last_updated": "2026-12-21T12:01:31.834Z"
+          }
+        }
+      },
+      {
+        "attraction_name": "キャラバンカルーセル",
+        "status": "closed",
+        "wait_minutes": null,
+        "sources": [
+          "queue_times",
+          "themeparks"
+        ],
+        "source_count": 0,
+        "wait_min": null,
+        "wait_max": null,
+        "wait_spread": null,
+        "source_details": {
+          "queue_times": {
+            "status": "closed",
+            "wait_minutes": null,
+            "last_updated": "2026-12-21T22:36:17.000Z"
+          },
+          "themeparks": {
+            "status": "closed",
+            "wait_minutes": null,
+            "last_updated": "2026-12-21T12:01:31.917Z"
+          }
+        }
+      },
+      {
+        "attraction_name": "マジックランプシアター",
+        "status": "closed",
+        "wait_minutes": null,
+        "sources": [
+          "queue_times",
+          "themeparks"
+        ],
+        "source_count": 0,
+        "wait_min": null,
+        "wait_max": null,
+        "wait_spread": null,
+        "source_details": {
+          "queue_times": {
+            "status": "closed",
+            "wait_minutes": null,
+            "last_updated": "2026-12-21T22:36:17.000Z"
+          },
+          "themeparks": {
+            "status": "closed",
+            "wait_minutes": null,
+            "last_updated": "2026-12-07T11:35:54.363Z"
+          }
+        }
+      },
+      {
+        "attraction_name": "フランダーのフライングフィッシュコースター",
+        "status": "closed",
+        "wait_minutes": null,
+        "sources": [
+          "queue_times",
+          "themeparks"
+        ],
+        "source_count": 0,
+        "wait_min": null,
+        "wait_max": null,
+        "wait_spread": null,
+        "source_details": {
+          "queue_times": {
+            "status": "closed",
+            "wait_minutes": null,
+            "last_updated": "2026-12-21T22:36:17.000Z"
+          },
+          "themeparks": {
+            "status": "closed",
+            "wait_minutes": null,
+            "last_updated": "2026-12-21T12:01:31.928Z"
+          }
+        }
+      },
+      {
+        "attraction_name": "スカットルのスクーター",
+        "status": "closed",
+        "wait_minutes": null,
+        "sources": [
+          "queue_times",
+          "themeparks"
+        ],
+        "source_count": 0,
+        "wait_min": null,
+        "wait_max": null,
+        "wait_spread": null,
+        "source_details": {
+          "queue_times": {
+            "status": "closed",
+            "wait_minutes": null,
+            "last_updated": "2026-12-21T22:36:17.000Z"
+          },
+          "themeparks": {
+            "status": "closed",
+            "wait_minutes": null,
+            "last_updated": "2026-12-21T12:01:31.937Z"
+          }
+        }
+      },
+      {
+        "attraction_name": "アリエルのプレイグラウンド",
+        "status": "closed",
+        "wait_minutes": null,
+        "sources": [
+          "queue_times",
+          "themeparks"
+        ],
+        "source_count": 0,
+        "wait_min": null,
+        "wait_max": null,
+        "wait_spread": null,
+        "source_details": {
+          "queue_times": {
+            "status": "closed",
+            "wait_minutes": null,
+            "last_updated": "2026-12-21T22:36:17.000Z"
+          },
+          "themeparks": {
+            "status": "closed",
+            "wait_minutes": null,
+            "last_updated": "2026-12-21T12:01:31.805Z"
+          }
+        }
+      },
+      {
+        "attraction_name": "ジャンピン・ジェリーフィッシュ",
+        "status": "closed",
+        "wait_minutes": null,
+        "sources": [
+          "queue_times",
+          "themeparks"
+        ],
+        "source_count": 0,
+        "wait_min": null,
+        "wait_max": null,
+        "wait_spread": null,
+        "source_details": {
+          "queue_times": {
+            "status": "closed",
+            "wait_minutes": null,
+            "last_updated": "2026-12-21T22:36:17.000Z"
+          },
+          "themeparks": {
+            "status": "closed",
+            "wait_minutes": null,
+            "last_updated": "2026-12-21T12:01:31.948Z"
+          }
+        }
+      },
+      {
+        "attraction_name": "ブローフィッシュ・バルーンレース",
+        "status": "closed",
+        "wait_minutes": null,
+        "sources": [
+          "queue_times",
+          "themeparks"
+        ],
+        "source_count": 0,
+        "wait_min": null,
+        "wait_max": null,
+        "wait_spread": null,
+        "source_details": {
+          "queue_times": {
+            "status": "closed",
+            "wait_minutes": null,
+            "last_updated": "2026-12-21T22:36:17.000Z"
+          },
+          "themeparks": {
+            "status": "closed",
+            "wait_minutes": null,
+            "last_updated": "2026-12-21T12:01:31.960Z"
+          }
+        }
+      },
+      {
+        "attraction_name": "ワールプール",
+        "status": "closed",
+        "wait_minutes": null,
+        "sources": [
+          "queue_times",
+          "themeparks"
+        ],
+        "source_count": 0,
+        "wait_min": null,
+        "wait_max": null,
+        "wait_spread": null,
+        "source_details": {
+          "queue_times": {
+            "status": "closed",
+            "wait_minutes": null,
+            "last_updated": "2026-12-21T22:36:17.000Z"
+          },
+          "themeparks": {
+            "status": "closed",
+            "wait_minutes": null,
+            "last_updated": "2026-12-21T12:01:31.972Z"
+          }
+        }
+      },
+      {
+        "attraction_name": "アナとエルサのフローズンジャーニー",
+        "status": "closed",
+        "wait_minutes": null,
+        "sources": [
+          "queue_times",
+          "themeparks"
+        ],
+        "source_count": 0,
+        "wait_min": null,
+        "wait_max": null,
+        "wait_spread": null,
+        "source_details": {
+          "queue_times": {
+            "status": "closed",
+            "wait_minutes": null,
+            "last_updated": "2026-12-21T22:36:17.000Z"
+          },
+          "themeparks": {
+            "status": "closed",
+            "wait_minutes": null,
+            "last_updated": "2026-12-21T21:01:45.541Z"
+          }
+        }
+      },
+      {
+        "attraction_name": "ラプンツェルのランタンフェスティバル",
+        "status": "closed",
+        "wait_minutes": null,
+        "sources": [
+          "queue_times",
+          "themeparks"
+        ],
+        "source_count": 0,
+        "wait_min": null,
+        "wait_max": null,
+        "wait_spread": null,
+        "source_details": {
+          "queue_times": {
+            "status": "closed",
+            "wait_minutes": null,
+            "last_updated": "2026-12-21T22:36:17.000Z"
+          },
+          "themeparks": {
+            "status": "closed",
+            "wait_minutes": null,
+            "last_updated": "2026-12-21T21:01:45.550Z"
+          }
+        }
+      },
+      {
+        "attraction_name": "ピーターパンのネバーランドアドベンチャー",
+        "status": "closed",
+        "wait_minutes": null,
+        "sources": [
+          "queue_times",
+          "themeparks"
+        ],
+        "source_count": 0,
+        "wait_min": null,
+        "wait_max": null,
+        "wait_spread": null,
+        "source_details": {
+          "queue_times": {
+            "status": "closed",
+            "wait_minutes": null,
+            "last_updated": "2026-12-21T22:36:17.000Z"
+          },
+          "themeparks": {
+            "status": "closed",
+            "wait_minutes": null,
+            "last_updated": "2026-12-21T21:01:45.558Z"
+          }
+        }
+      },
+      {
+        "attraction_name": "フェアリー・ティンカーベルのビジーバギー",
+        "status": "closed",
+        "wait_minutes": null,
+        "sources": [
+          "queue_times",
+          "themeparks"
+        ],
+        "source_count": 0,
+        "wait_min": null,
+        "wait_max": null,
+        "wait_spread": null,
+        "source_details": {
+          "queue_times": {
+            "status": "closed",
+            "wait_minutes": null,
+            "last_updated": "2026-12-21T22:36:17.000Z"
+          },
+          "themeparks": {
+            "status": "closed",
+            "wait_minutes": null,
+            "last_updated": "2026-12-21T12:01:32.078Z"
+          }
+        }
+      },
+      {
+        "attraction_name": "ミッキー＆フレンズ・グリーティングトレイル",
+        "status": "closed",
+        "wait_minutes": null,
+        "sources": [],
+        "source_count": 0,
+        "wait_min": null,
+        "wait_max": null,
+        "wait_spread": null,
+        "source_details": {
+          "queue_times": null,
+          "themeparks": null
+        }
+      },
+      {
+        "attraction_name": "“サルードス・アミーゴス！”グリーティングドック",
+        "status": "closed",
+        "wait_minutes": null,
+        "sources": [],
+        "source_count": 0,
+        "wait_min": null,
+        "wait_max": null,
+        "wait_spread": null,
+        "source_details": {
+          "queue_times": null,
+          "themeparks": null
+        }
+      },
+      {
+        "attraction_name": "ヴィレッジ・グリーティングプレイス",
+        "status": "closed",
+        "wait_minutes": null,
+        "sources": [],
+        "source_count": 0,
+        "wait_min": null,
+        "wait_max": null,
+        "wait_spread": null,
+        "source_details": {
+          "queue_times": null,
+          "themeparks": null
+        }
+      }
+    ]
   }
 ]
