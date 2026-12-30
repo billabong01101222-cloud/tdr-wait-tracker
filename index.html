@@ -3,7 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ディズニーリゾートを120％楽しもう！</title>
+  <title>ディズニーリゾートを120％楽しもう！｜家族向け混雑判定</title>
+  <meta name="description" content="待ち時間ログを独自係数で集計し、家族で回りやすい時間帯と混雑の目安を判定する非公式ファン向けツールです。" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800;900&family=Zen+Maru+Gothic:wght@500;700;900&display=swap" rel="stylesheet" />
@@ -783,6 +784,14 @@
             <span>🔥 混みやすいピーク時間帯</span>
             <strong id="plan-peak-slot">-</strong>
           </div>
+          <div class="mini-chip">
+            <span>🏠 大内家スコア（直近）</span>
+            <strong id="plan-family-score">-</strong>
+          </div>
+          <div class="mini-chip">
+            <span>🧭 家族向け判定</span>
+            <strong id="plan-family-verdict">-</strong>
+          </div>
         </div>
         <div class="share-row">
           <button id="btn-copy-share" class="share-copy-btn" type="button">📋 X / LINE用シェア文をコピー</button>
@@ -908,12 +917,34 @@
       </div>
     </section>
 
+    <section class="panel" aria-labelledby="about-heading">
+      <h2 class="panel-title" id="about-heading">🏠 大内家スコアについて</h2>
+      <p style="font-size:12px;line-height:1.7;font-weight:700;color:var(--muted);margin:8px 0 0;">
+        大内家スコアは、待ち時間の合計から算出する独自混雑率、30分以下で案内中の施設割合、通常案内中の施設割合を組み合わせた家族向けの回りやすさ指標です。数字そのものではなく、「今なら回りやすいか」「ピークを避けるべきか」を判断するために作っています。
+      </p>
+    </section>
+
     <footer class="footer-note">
-      ※混雑率・待ち時間・チケット代目安・開園時間は収集ログおよび独自係数・./data/ticket_prices.jsonを用いた値です。実際の運営状況・公式価格と異なる場合があります。
+      <p><a href="https://queue-times.com/" target="_blank" rel="noopener noreferrer">Powered by Queue-Times.com</a></p>
+      <p>本サイトは非公式のファン向けツールであり、東京ディズニーリゾート、株式会社オリエンタルランド、Disneyとは関係ありません。</p>
+      <p>※混雑率・大内家スコア・待ち時間・チケット代目安・開園時間は収集ログおよび独自係数を用いた目安です。実際の運営状況・公式価格と異なる場合があります。</p>
     </footer>
   </div>
 
   <script>
+    // GA4測定ID（G-...）を設定するとアクセス解析が有効になります。
+    const GA4_MEASUREMENT_ID = "";
+    if (/^G-[A-Z0-9]+$/i.test(GA4_MEASUREMENT_ID)) {
+      const gaScript = document.createElement("script");
+      gaScript.async = true;
+      gaScript.src = `https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(GA4_MEASUREMENT_ID)}`;
+      document.head.appendChild(gaScript);
+      window.dataLayer = window.dataLayer || [];
+      window.gtag = function () { window.dataLayer.push(arguments); };
+      window.gtag("js", new Date());
+      window.gtag("config", GA4_MEASUREMENT_ID, { anonymize_ip: true });
+    }
+
     const DATA_URL = "./data/wait_time_logs.json";
     const TICKET_PRICES_URL = "./data/ticket_prices.json";
 
@@ -1412,6 +1443,26 @@
       return Number(Math.min(MAX_CONGESTION_CAP, raw).toFixed(1));
     }
 
+    function calcFamilyScore(snap) {
+      if (!snap || !Array.isArray(snap.attractions) || snap.attractions.length === 0) return 0;
+      const normal = snap.attractions.filter(a => a.status === "normal" && typeof a.wait_minutes === "number");
+      if (normal.length === 0) return 0;
+      const congestion = calcCongestionRate(snap);
+      const calmScore = Math.max(0, 100 - congestion);
+      const shortRatio = normal.filter(a => a.wait_minutes <= 30).length / normal.length;
+      const operatingRatio = normal.length / snap.attractions.length;
+      const score = calmScore * 0.55 + shortRatio * 100 * 0.25 + operatingRatio * 100 * 0.20;
+      return Math.round(Math.max(0, Math.min(100, score)));
+    }
+
+    function getFamilyVerdict(score) {
+      if (score >= 80) return "かなり回りやすい";
+      if (score >= 65) return "家族で回りやすい";
+      if (score >= 50) return "時間帯を選べば楽しめる";
+      if (score >= 35) return "ピーク回避が重要";
+      return "無理せず休憩優先";
+    }
+
     function smoothCongestionWithInterpolation(rawSeries, slots) {
       if (!Array.isArray(rawSeries) || rawSeries.length === 0) return [];
       const n = rawSeries.length;
@@ -1631,6 +1682,10 @@
         shareSummary = `【${parkTitle} 混雑目安】直近(${periodLabel})の平均混雑率は${avgRate}%（最大${maxRate}%）！狙い目は${calmText}、ピークは${peakText}✨ #ディズニー混雑 #TDR ${window.location.href}`;
       }
 
+      const latestActiveSnap = activeSnaps[activeSnaps.length - 1];
+      const familyScore = latestActiveSnap ? calcFamilyScore(latestActiveSnap) : 0;
+      document.getElementById("plan-family-score").textContent = familyScore ? `${familyScore}点` : "-";
+      document.getElementById("plan-family-verdict").textContent = familyScore ? getFamilyVerdict(familyScore) : "-";
       document.getElementById("plan-advice-text").innerHTML = adviceHtml;
       document.getElementById("plan-calm-slot").textContent = calmText;
       document.getElementById("plan-peak-slot").textContent = peakText;
