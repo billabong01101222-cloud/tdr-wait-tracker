@@ -847,7 +847,7 @@
         </div>
         <div id="ticket-two-month-grid" class="two-month-grid"></div>
         <div style="margin-top: 6px; font-size: 10px; color: var(--muted); font-weight: 700;">
-          ※1デーパスポート大人料金は ./data/ticket_prices.json を優先表示し、未登録日は曜日・時期からの自動目安（~付き）を表示しています。
+          ※料金は公式ページを確認して手入力した日付を優先し、未登録日は曜日・時期からの自動目安（~付き）です。購入前に<a href="https://www.tokyodisneyresort.jp/ticket/index.html" target="_blank" rel="noopener noreferrer">公式チケットページ</a>でご確認ください。
         </div>
       </div>
     </section>
@@ -920,12 +920,13 @@
     <section class="panel" aria-labelledby="about-heading">
       <h2 class="panel-title" id="about-heading">🧭 ファミリー回りやすさスコアについて</h2>
       <p style="font-size:12px;line-height:1.7;font-weight:700;color:var(--muted);margin:8px 0 0;">
-        ファミリー回りやすさスコアは、待ち時間の合計から算出する独自混雑率、30分以下で案内中の施設割合、通常案内中の施設割合を組み合わせた家族向けの回りやすさ指標です。数字そのものではなく、「今なら回りやすいか」「ピークを避けるべきか」を判断するために作っています。
+        ファミリー回りやすさスコアは、独自混雑率の低さ55％、30分以下で案内中の施設割合25％、通常案内中の施設割合20％を組み合わせた100点満点の指標です。待ち時間を並べるだけではなく、「今なら家族で回りやすいか」「ピークを避けるべきか」を判断するために作っています。混雑率は、通常案内中の施設の待ち時間合計にパーク別の独自係数を掛けて算出する目安であり、公式の入園者数や混雑率ではありません。
       </p>
     </section>
 
     <footer class="footer-note">
-      <p><a href="https://queue-times.com/" target="_blank" rel="noopener noreferrer">Powered by Queue-Times.com</a></p>
+      <p><a href="https://queue-times.com/" target="_blank" rel="noopener noreferrer">Powered by Queue-Times.com</a> ／ <a href="https://www.themeparks.wiki" target="_blank" rel="noopener noreferrer">Powered by ThemeParks.wiki</a></p>
+      <p>アクセス解析を有効化した場合、利用状況の把握のためにGoogle Analyticsを使用します。広告を掲載する場合は、広告配信事業者がCookie等を使用することがあります。</p>
       <p>本サイトは非公式のファン向けツールであり、東京ディズニーリゾート、株式会社オリエンタルランド、Disneyとは関係ありません。</p>
       <p>※混雑率・ファミリー回りやすさスコア・待ち時間・チケット代目安・開園時間は収集ログおよび独自係数を用いた目安です。実際の運営状況・公式価格と異なる場合があります。</p>
     </footer>
@@ -945,7 +946,8 @@
       window.gtag("config", GA4_MEASUREMENT_ID, { anonymize_ip: true });
     }
 
-    const DATA_URL = "./data/wait_time_logs.json";
+    const DATA_URL = "./data/display_data.json";
+    const FALLBACK_DATA_URL = "./data/wait_time_logs.json";
     const TICKET_PRICES_URL = "./data/ticket_prices.json";
 
     const PARK_CONGESTION_COEFFICIENTS = {
@@ -2312,7 +2314,8 @@
       await loadTicketPrices();
 
       try {
-        const res = await fetch(`${DATA_URL}?t=${Date.now()}`);
+        let res = await fetch(`${DATA_URL}?t=${Date.now()}`);
+        if (!res.ok) res = await fetch(`${FALLBACK_DATA_URL}?t=${Date.now()}`);
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const json = await res.json();
         allLogs = Array.isArray(json) ? json : [];
