@@ -10,6 +10,8 @@ JST = timezone(timedelta(hours=9))
 BASE_DIR = Path(__file__).resolve().parent.parent
 DATA_DIR = BASE_DIR / "data"
 WAIT_TIME_LOG_PATH = DATA_DIR / "wait_time_logs.json"
+DISPLAY_DATA_PATH = DATA_DIR / "display_data.json"
+DAILY_SUMMARY_PATH = DATA_DIR / "daily_summary.json"
 
 QUEUE_TIMES_URLS = {
     "land": "https://queue-times.com/parks/274/queue_times.json",
@@ -433,7 +435,93 @@ def load_existing_logs(path: Path) -> list[dict]:
 def save_logs(path: Path, logs: list[dict]) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     with path.open("w", encoding="utf-8") as f:
-        json.dump(logs, f, ensure_ascii=False, indent=2)
+        json.dump(logs, f, ensure_ascii=False, separators=(",", ":"))
+
+
+def compact_snapshot(snapshot: dict) -> dict:
+    return {
+        "fetched_at": snapshot.get("fetched_at"),
+        "park": snapshot.get("park"),
+        "attractions": [
+            {
+                "attraction_name": item.get("attraction_name"),
+                "status": item.get("status"),
+                "wait_minutes": item.get("wait_minutes"),
+            }
+            for item in snapshot.get("attractions", [])
+        ],
+    }
+
+
+def build_display_data(logs: list[dict], now: datetime) -> list[dict]:
+    """Keep detailed recent data and hourly history so the page stays light."""
+    merged: dict[tuple[str, str], dict] = {}
+    for snapshot in logs:
+        fetched_at = snapshot.get("fetched_at")
+        park = snapshot.get("park")
+        if fetched_at and park:
+            merged[(fetched_at, park)] = compact_snapshot(snapshot)
+
+    cutoff = now - timedelta(days=92)
+    recent_cutoff = now - timedelta(days=7)
+    selected: dict[tuple[str, str], dict] = {}
+    latest_by_park: dict[str, tuple[datetime, dict]] = {}
+
+    for snapshot in merged.values():
+        try:
+            fetched = datetime.fromisoformat(snapshot["fetched_at"])
+        except (TypeError, ValueError):
+            continue
+        if fetched < cutoff:
+            continue
+        park = snapshot["park"]
+        if park not in latest_by_park or fetched > latest_by_park[park][0]:
+            latest_by_park[park] = (fetched, snapshot)
+        if fetched >= recent_cutoff:
+            key = (snapshot["fetched_at"], park)
+        else:
+            hour_key = fetched.replace(minute=0, second=0, microsecond=0).isoformat()
+            key = (hour_key, park)
+        current = selected.get(key)
+        if current is None or snapshot["fetched_at"] > current["fetched_at"]:
+            selected[key] = snapshot
+
+    for fetched, snapshot in latest_by_park.values():
+        selected[(snapshot["fetched_at"], snapshot["park"])] = snapshot
+    return sorted(selected.values(), key=lambda item: (item["fetched_at"], item["park"]))
+
+
+def congestion_rate(snapshot: dict) -> float:
+    waits = [
+        item["wait_minutes"]
+        for item in snapshot.get("attractions", [])
+        if item.get("status") == "normal" and isinstance(item.get("wait_minutes"), (int, float))
+    ]
+    if not waits:
+        return 0.0
+    coefficient = 0.052 if snapshot.get("park") == "sea" else 0.068
+    count_factor = 0.9 + min(len(waits), 30) * 0.008
+    return round(min(95.0, sum(waits) * coefficient * count_factor), 1)
+
+
+def build_daily_summary(logs: list[dict]) -> list[dict]:
+    grouped: dict[tuple[str, str], list[float]] = {}
+    for snapshot in logs:
+        fetched_at = snapshot.get("fetched_at", "")
+        park = snapshot.get("park")
+        rate = congestion_rate(snapshot)
+        if len(fetched_at) >= 10 and park and rate > 0:
+            grouped.setdefault((fetched_at[:10], park), []).append(rate)
+    return [
+        {
+            "date": date,
+            "park": park,
+            "average_congestion_rate": round(statistics.mean(rates), 1),
+            "max_congestion_rate": round(max(rates), 1),
+            "samples": len(rates),
+        }
+        for (date, park), rates in sorted(grouped.items())
+    ]
 
 
 def main() -> None:
@@ -444,6 +532,7 @@ def main() -> None:
     season = get_season(now_jst.month)
 
     logs = load_existing_logs(WAIT_TIME_LOG_PATH)
+    logs.extend(load_existing_logs(DISPLAY_DATA_PATH))
 
     for park in ("land", "sea"):
         qt_raw = fetch_json(QUEUE_TIMES_URLS[park])
@@ -519,8 +608,16 @@ def main() -> None:
         )
         time.sleep(1)
 
-    save_logs(WAIT_TIME_LOG_PATH, logs)
-    print(f"[DONE] Appended snapshots at {fetched_at}. Total records: {len(logs)}", flush=True)
+    display_data = build_display_data(logs, now_jst)
+    daily_summary = build_daily_summary(logs)
+    save_logs(DISPLAY_DATA_PATH, display_data)
+    DAILY_SUMMARY_PATH.parent.mkdir(parents=True, exist_ok=True)
+    with DAILY_SUMMARY_PATH.open("w", encoding="utf-8") as f:
+        json.dump(daily_summary, f, ensure_ascii=False, separators=(",", ":"))
+    print(
+        f"[DONE] Display records: {len(display_data)}, daily summaries: {len(daily_summary)}",
+        flush=True,
+    )
 
 
 if __name__ == "__main__":
