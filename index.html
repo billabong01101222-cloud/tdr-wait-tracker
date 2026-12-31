@@ -836,18 +836,18 @@
       <!-- チケット代カレンダー（2か月分） -->
       <div class="panel">
         <div class="panel-head-row" style="margin-bottom: 8px;">
-          <h2 class="panel-title">🎟️ チケット価格帯カレンダー（2か月分・1デー目安）</h2>
+          <h2 class="panel-title">🎟️ チケット代カレンダー（2か月分・1デー大人）</h2>
           <div class="ticket-span-switch" role="group" aria-label="2か月表示切替">
             <button id="btn-ticket-prev2" class="ticket-span-btn" type="button">前月〜今月</button>
             <button id="btn-ticket-next2" class="ticket-span-btn active" type="button">今月〜翌月</button>
           </div>
         </div>
         <div id="ticket-picked-info" class="ticket-picked-banner">
-          日付をタップすると価格帯の目安と混雑率が表示されます。正確な料金は公式価格表でご確認ください。
+          日付をタップすると1デーパスポートの料金と混雑率が表示されます。
         </div>
         <div id="ticket-two-month-grid" class="two-month-grid"></div>
         <div style="margin-top: 6px; font-size: 10px; color: var(--muted); font-weight: 700;">
-          ※価格帯は曜日・時期からの目安です。正確な料金は下の公式価格表でご確認ください。
+          ※料金は公式価格表を確認して登録した金額です。未登録日は曜日・時期からの自動目安（~付き）です。
         </div>
         <a href="https://www.tokyodisneyresort.jp/ticket/index.html" target="_blank" rel="noopener noreferrer" style="display:block;margin-top:10px;padding:12px;border-radius:12px;background:var(--accent);color:#fff;text-align:center;font-weight:800;text-decoration:none;">公式チケット価格表を見る ↗</a>
       </div>
@@ -1125,14 +1125,6 @@
       return { price: estimateFallbackTicketPrice(d), isEstimated: true };
     }
 
-    function getPriceBandLabel(price) {
-      if (price === null || typeof price !== "number") return "未定";
-      if (price <= 9400) return "安め";
-      if (price <= 10900) return "標準";
-      if (price <= 11900) return "高め";
-      return "最高値圏";
-    }
-
     function getPriceTierClass(price) {
       if (price === null || typeof price !== "number") return "price-none";
       if (price <= 9400) return "price-low";
@@ -1214,7 +1206,7 @@
         const numCls = dow === 0 ? "cal-num sun" : dow === 6 ? "cal-num sat" : "cal-num";
         const isSel = selectedTicketDateKey === key ? " selected" : "";
         const isToday = todayKey === key ? " today-mark" : "";
-        const shortYen = getPriceBandLabel(price);
+        const shortYen = `${isEstimated ? "~" : ""}¥${Math.round(price / 100) / 10}k`;
 
         const rates = dayRateMap.get(key);
         const avgRateText = rates && rates.length > 0
@@ -1273,11 +1265,11 @@
         const rawPrice = pickedCell.dataset.price;
         const isEst = pickedCell.dataset.estimated === "1";
         const priceDisplay = rawPrice !== ""
-          ? `${getPriceBandLabel(Number(rawPrice))}（目安）`
+          ? `¥${Number(rawPrice).toLocaleString()}${isEst ? "（自動目安）" : ""}`
           : "未登録";
         const rateTxt = pickedCell.dataset.avgRate || "未集計";
         const parkName = currentPark === "land" ? "ランド" : "シー";
-        infoEl.innerHTML = `📅 <strong>${lbl}</strong> ／ 1デー価格帯：<strong>${priceDisplay}</strong> ／ ${parkName}ログ平均混雑率：<strong>${rateTxt}</strong>`;
+        infoEl.innerHTML = `📅 <strong>${lbl}</strong> ／ 1デー料金：<strong>${priceDisplay}</strong> ／ ${parkName}ログ平均混雑率：<strong>${rateTxt}</strong>`;
       } else {
         infoEl.textContent = "表示中の2か月カレンダーから日付をタップすると詳細が表示されます。";
       }
